@@ -51,3 +51,8 @@ UPDATE users SET role='admin' WHERE phone='شماره موبایل مدیر';
 - `/api/bookings` و `/api/booking-status`
 - `/api/my-salon` و `/api/services`
 - `/api/admin/salons`
+
+
+## ممیزی امنیت و پایداری
+
+گزارش ممیزی کد، کنترل‌های دسترسی، وضعیت داده‌های D1، یافته‌ها و کارهای باز در فایل [SECURITY_AUDIT.md](./SECURITY_AUDIT.md) نگهداری می‌شود. این گزارش آزمون مرورگر یا تأیید امنیت کامل را ادعا نمی‌کند.
