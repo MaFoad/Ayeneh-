@@ -30,10 +30,11 @@ async function route(req,env){
   const token=(req.headers.get('cookie')||'').match(/(?:^|; )s=([a-f0-9]{64})/)?.[1];
   const me=token?await q('SELECT u.id,u.name,u.role FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token=? AND s.expires>?',await sha(token),Date.now()).first():null;
   const auth=role=>{need(me,'ابتدا وارد شوید',401);need(!role||me.role==role,'دسترسی ندارید',403)};
+  const method=expected=>need(m===expected,'روش درخواست پشتیبانی نمی‌شود',405);
   const cookie=(v,age)=>({'set-cookie':`s=${v}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`});
   const login=async(u)=>{const t=rand();await q('INSERT INTO sessions VALUES(?,?,?)',await sha(t),u.id,Date.now()+7*864e5).run();return json({me:{name:u.name,role:u.role}},200,cookie(t,604800))};
 
-  if(p=='/api/register'&&m=='POST'){
+  if(p=='/api/register'){method('POST');
     const phone=text(body.phone,11);need(/^09\d{9}$/.test(phone),'شماره موبایل نادرست است');
     need(typeof body.password=='string'&&body.password.length>=8&&body.password.length<=100,'رمز حداقل ۸ نویسه باشد');
     const role=body.role=='owner'?'owner':'customer',name=text(body.name),salt=rand();
@@ -41,7 +42,7 @@ async function route(req,env){
     const r=await q('INSERT INTO users(name,phone,salt,hash,role) VALUES(?,?,?,?,?)',name,phone,salt,await pbkdf(body.password,salt),role).run();
     return login({id:r.meta.last_row_id,name,role});
   }
-  if(p=='/api/login'&&m=='POST'){
+  if(p=='/api/login'){method('POST');
     const bad='شماره یا رمز نادرست است';
     const u=await q('SELECT * FROM users WHERE phone=?',text(body.phone,11)).first();
     need(u,bad,401);need(u.locked_until<Date.now(),'چند دقیقه دیگر امتحان کنید',429);
@@ -52,19 +53,20 @@ async function route(req,env){
     await q('UPDATE users SET fails=0 WHERE id=?',u.id).run();
     return login(u);
   }
-  if(p=='/api/logout'&&m=='POST'){if(token)await q('DELETE FROM sessions WHERE token=?',await sha(token)).run();return json({ok:1},200,cookie('',0))}
-  if(p=='/api/me')return json({me:me&&{name:me.name,role:me.role}});
+  if(p=='/api/logout'){method('POST');if(token)await q('DELETE FROM sessions WHERE token=?',await sha(token)).run();return json({ok:1},200,cookie('',0))}
+  if(p=='/api/me'){method('GET');return json({me:me&&{name:me.name,role:me.role}});}
 
-  if(p=='/api/salons'&&m=='GET'){
+  if(p=='/api/salons'){method('GET');
     const s=(await q('SELECT id,name,gender,city,area FROM salons WHERE approved=1 ORDER BY city,area').all()).results;
     const v=(await q('SELECT id,salon_id,name,price FROM services WHERE active=1').all()).results;
     return json(s.map(x=>({...x,services:v.filter(y=>y.salon_id==x.id)})));
   }
-  if(p=='/api/slots'){
+  if(p=='/api/slots'){method('GET');
     const day=url.searchParams.get('day');need(isDay(day));
     const s=await q('SELECT * FROM salons WHERE id=? AND approved=1',int(url.searchParams.get('salon'),1,1e12)).first();need(s,'سالن پیدا نشد',404);
     return json(await slots(q,s,day));
   }
+  if(p=='/api/bookings'){need(m==='GET'||m==='POST','روش درخواست پشتیبانی نمی‌شود',405);}
   if(p=='/api/bookings'){need(m==='GET'||m==='POST','روش درخواست پشتیبانی نمی‌شود',405);}
   if(p=='/api/bookings'&&m=='POST'){
     auth('customer');need(isDay(body.day));
@@ -86,13 +88,13 @@ async function route(req,env){
       :await q(base+from+' WHERE b.user_id=? ORDER BY b.day DESC,b.hour LIMIT 100',me.id).all();
     return json(r.results);
   }
-  if(p=='/api/booking-status'&&m=='POST'){
+  if(p=='/api/booking-status'){method('POST');
     auth();const id=int(body.id,1,1e12);let r;
     if(me.role=='customer'){need(body.status=='cancelled');r=await q("UPDATE bookings SET status='cancelled' WHERE id=? AND user_id=? AND status IN('pending','confirmed')",id,me.id).run()}
     else{auth('owner');need(['confirmed','rejected'].includes(body.status));r=await q("UPDATE bookings SET status=? WHERE id=? AND status='pending' AND salon_id IN(SELECT id FROM salons WHERE owner_id=?)",body.status,id,me.id).run()}
     need(r.meta.changes,'نوبت پیدا نشد',404);return json({ok:1});
   }
-  if(p=='/api/my-salon'){
+  if(p=='/api/my-salon'){need(m==='GET'||m==='POST','روش درخواست پشتیبانی نمی‌شود',405);
     auth('owner');
     const s=await q('SELECT * FROM salons WHERE owner_id=?',me.id).first();
     if(m=='GET')return json(s?{...s,services:(await q('SELECT id,name,price FROM services WHERE salon_id=? AND active=1',s.id).all()).results}:null);
@@ -105,16 +107,18 @@ async function route(req,env){
     else await q('INSERT INTO salons(name,gender,city,area,open_h,close_h,owner_id) VALUES(?,?,?,?,?,?,?)',...a,me.id).run();
     return json({ok:1});
   }
-  if(p=='/api/services'&&m=='POST'){
+  if(p=='/api/services'){method('POST');
     auth('owner');const s=await q('SELECT id FROM salons WHERE owner_id=?',me.id).first();need(s,'اول سالن را ثبت کنید');
     if(body.remove)await q('UPDATE services SET active=0 WHERE id=? AND salon_id=?',int(body.remove,1,1e12),s.id).run();
     else await q('INSERT INTO services(salon_id,name,price) VALUES(?,?,?)',s.id,text(body.name),int(body.price,0,1e9)).run();
     return json({ok:1});
   }
-  if(p=='/api/admin/salons'){
+  if(p=='/api/admin/salons'){need(m==='GET'||m==='POST','روش درخواست پشتیبانی نمی‌شود',405);
     auth('admin');
     if(m=='GET')return json((await q('SELECT s.id,s.name,s.gender,s.city,s.area,s.approved,u.phone FROM salons s JOIN users u ON u.id=s.owner_id ORDER BY s.approved,s.id').all()).results);
-    await q('UPDATE salons SET approved=? WHERE id=?',body.approved?1:0,int(body.id,1,1e12)).run();return json({ok:1});
+    need(body.approved===true||body.approved===false||body.approved===0||body.approved===1,'وضعیت تأیید نامعتبر است');
+    const r=await q('UPDATE salons SET approved=? WHERE id=?',body.approved?1:0,int(body.id,1,1e12)).run();
+    need(r.meta.changes,'سالن پیدا نشد',404);return json({ok:1});
   }
   return json({error:'پیدا نشد'},404);
 }
