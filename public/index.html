@@ -20,7 +20,7 @@ const ST={pending:'در انتظار',confirmed:'تأیید شد',rejected:'رد
 const money=n=>n.toLocaleString('fa-IR')+' تومان';
 const faDay=d=>new Date(d+'T12:00').toLocaleDateString('fa-IR');
 const today=()=>new Date(Date.now()+12600000).toISOString().slice(0,10);
-let me=null,salons=[],city='';
+let me=null,salons=[],city='',poller=null,pollBusy=false;
 async function api(path,body){
   const r=await fetch('/api/'+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});
   const d=await r.json();if(!r.ok)throw Error(d.error);return d;
@@ -30,6 +30,7 @@ ${owner?`<span>${esc(b.customer)} · ${esc(b.phone)}</span>`:''}
 ${owner&&b.status=='pending'?`<button data-st="confirmed" data-id="${b.id}">تأیید</button><button data-st="rejected" data-id="${b.id}">رد</button>`:''}
 ${!owner&&['pending','confirmed'].includes(b.status)?`<button data-st="cancelled" data-id="${b.id}">لغو</button>`:''}</div>`).join('')||'<p>نوبتی نیست.</p>';
 async function render(){
+  if(poller){clearInterval(poller);poller=null;}
   me=(await api('me')).me;
   let h=me?`<p>${esc(me.name)} <button data-out>خروج</button></p>`:'';
   if(me?.role=='admin'){
@@ -41,7 +42,7 @@ async function render(){
     <input name="city" placeholder="شهر" value="${esc(x.city)}" required><input name="area" placeholder="محله" value="${esc(x.area)}" required>
     <label>شروع <input name="open_h" type="number" min="0" max="23" value="${x.open_h}"></label><label>پایان <input name="close_h" type="number" min="1" max="24" value="${x.close_h}"></label><button>ذخیره</button></form>`;
     if(s)h+=`<h2>خدمات</h2>${x.services.map(v=>`<div class="c">${esc(v.name)} - ${money(v.price)}<button data-rm="${v.id}">حذف</button></div>`).join('')}
-    <form data-f="services"><input name="name" placeholder="نام خدمت" required><input name="price" type="number" min="0" placeholder="قیمت (تومان)" required><button>افزودن</button></form><h2>نوبت‌ها</h2>${list(await api('bookings'),true)}`;
+    <form data-f="services"><input name="name" placeholder="نام خدمت" required><input name="price" type="number" min="0" placeholder="قیمت (تومان)" required><button>افزودن</button></form><h2>نوبت‌ها</h2><div id="booking-list">${list(await api('bookings'),true)}</div>`;
   }else{
     salons=await api('salons');
     if(!me)h+=`<form data-f="login"><b>ورود</b><input name="phone" type="tel" placeholder="09xxxxxxxxx" required><input name="password" type="password" placeholder="رمز" required><button>ورود</button></form>
@@ -50,9 +51,19 @@ async function render(){
     h+=`<h2>آرایشگاه‌ها</h2><select id="city"><option value="">همه شهرها</option>${cities.map(c=>`<option ${c==city?'selected':''}>${esc(c)}</option>`).join('')}</select>`;
     h+=salons.filter(s=>!city||s.city==city).map(s=>`<form data-f="bookings" data-salon="${s.id}"><b>${esc(s.name)}</b><span>${esc(s.gender)} · ${esc(s.city)}، ${esc(s.area)}</span>
     ${me&&s.services.length?`<select name="service">${s.services.map(v=>`<option value="${v.id}">${esc(v.name)} - ${money(v.price)}</option>`).join('')}</select><input name="day" type="date" min="${today()}" required><select name="hour" required><option value="">اول تاریخ را انتخاب کنید</option></select><button>رزرو</button>`:me?'':'<span>برای رزرو وارد شوید.</span>'}</form>`).join('')||'<p>هنوز سالنی نیست.</p>';
-    if(me)h+='<h2>نوبت‌های من</h2>'+list(await api('bookings'),false);
+    if(me)h+='<h2>نوبت‌های من</h2><div id="booking-list">'+list(await api('bookings'),false)+'</div>';
   }
   $('#v').innerHTML=h;
+  if(me&&(me.role==='owner'||me.role==='customer')){
+    const owner=me.role==='owner';
+    poller=setInterval(async()=>{
+      const target=$('#booking-list');
+      if(!target||pollBusy)return;
+      pollBusy=true;
+      try{target.innerHTML=list(await api('bookings'),owner)}catch(e){}
+      finally{pollBusy=false;}
+    },10000);
+  }
 }
 const run=async f=>{$('#msg').textContent='';try{await f();await render()}catch(e){$('#msg').textContent=e.message;scrollTo(0,0)}};
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;run(async()=>{
