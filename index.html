@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>آیینه | نوبت‌دهی آرایشگاه</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Tahoma,sans-serif;background:#111214;color:#f2f2ee;line-height:1.8}
+.w{max-width:640px;margin:auto;padding:16px}h1{color:#e3b36b}h2{font-size:1.1rem;margin:20px 0 8px}
+.c,form{background:#1b1d21;border-radius:12px;padding:14px;margin-bottom:10px;display:grid;gap:8px}
+button,input,select{font:inherit;border-radius:10px;border:1px solid #33363c;background:#111214;color:inherit;padding:9px 12px}
+button{cursor:pointer;background:#e3b36b;color:#111;border:0}
+</style>
+</head>
+<body><div class="w"><h1>آیینه</h1><p id="msg" role="status"></p><main id="v"></main></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const ST={pending:'در انتظار',confirmed:'تأیید شد',rejected:'رد شد',cancelled:'لغو شد'};
+const money=n=>n.toLocaleString('fa-IR')+' تومان';
+const faDay=d=>new Date(d+'T12:00').toLocaleDateString('fa-IR');
+const today=()=>new Date(Date.now()+12600000).toISOString().slice(0,10);
+let me=null,salons=[],city='';
+async function api(path,body){
+  const r=await fetch('/api/'+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});
+  const d=await r.json();if(!r.ok)throw Error(d.error);return d;
+}
+const list=(items,owner)=>items.map(b=>`<div class="c"><b>${esc(b.salon)}</b><span>${esc(b.service)} · ${faDay(b.day)} ساعت ${b.hour}:00 · ${ST[b.status]}</span>
+${owner?`<span>${esc(b.customer)} · ${esc(b.phone)}</span>`:''}
+${owner&&b.status=='pending'?`<button data-st="confirmed" data-id="${b.id}">تأیید</button><button data-st="rejected" data-id="${b.id}">رد</button>`:''}
+${!owner&&['pending','confirmed'].includes(b.status)?`<button data-st="cancelled" data-id="${b.id}">لغو</button>`:''}</div>`).join('')||'<p>نوبتی نیست.</p>';
+async function render(){
+  me=(await api('me')).me;
+  let h=me?`<p>${esc(me.name)} <button data-out>خروج</button></p>`:'';
+  if(me?.role=='admin'){
+    h+='<h2>تأیید سالن‌ها</h2>'+(await api('admin/salons')).map(s=>`<div class="c"><b>${esc(s.name)}</b><span>${esc(s.gender)} · ${esc(s.city)}، ${esc(s.area)} · ${esc(s.phone)}</span><button data-ok="${s.id}" data-v="${s.approved?0:1}">${s.approved?'غیرفعال کن':'تأیید'}</button></div>`).join('');
+  }else if(me?.role=='owner'){
+    const s=await api('my-salon'),x=s||{name:'',gender:'آقایان',city:'',area:'',open_h:9,close_h:19,services:[]};
+    h+=`<h2>سالن من</h2><p>${!s?'سالن را ثبت کنید.':s.approved?'فعال':'در انتظار تأیید مدیر'}</p><form data-f="my-salon">
+    <input name="name" placeholder="نام سالن" value="${esc(x.name)}" required><select name="gender">${['آقایان','بانوان'].map(g=>`<option ${g==x.gender?'selected':''}>${g}</option>`).join('')}</select>
+    <input name="city" placeholder="شهر" value="${esc(x.city)}" required><input name="area" placeholder="محله" value="${esc(x.area)}" required>
+    <label>شروع <input name="open_h" type="number" min="0" max="23" value="${x.open_h}"></label><label>پایان <input name="close_h" type="number" min="1" max="24" value="${x.close_h}"></label><button>ذخیره</button></form>`;
+    if(s)h+=`<h2>خدمات</h2>${x.services.map(v=>`<div class="c">${esc(v.name)} - ${money(v.price)}<button data-rm="${v.id}">حذف</button></div>`).join('')}
+    <form data-f="services"><input name="name" placeholder="نام خدمت" required><input name="price" type="number" min="0" placeholder="قیمت (تومان)" required><button>افزودن</button></form><h2>نوبت‌ها</h2>${list(await api('bookings'),true)}`;
+  }else{
+    salons=await api('salons');
+    if(!me)h+=`<form data-f="login"><b>ورود</b><input name="phone" type="tel" placeholder="09xxxxxxxxx" required><input name="password" type="password" placeholder="رمز" required><button>ورود</button></form>
+    <form data-f="register"><b>ثبت‌نام</b><input name="name" placeholder="نام" required><input name="phone" type="tel" placeholder="09xxxxxxxxx" required><input name="password" type="password" minlength="8" placeholder="رمز (حداقل ۸ نویسه)" required><select name="role"><option value="customer">مشتری هستم</option><option value="owner">آرایشگاه هستم</option></select><button>ساخت حساب</button></form>`;
+    const cities=[...new Set(salons.map(s=>s.city))];
+    h+=`<h2>آرایشگاه‌ها</h2><select id="city"><option value="">همه شهرها</option>${cities.map(c=>`<option ${c==city?'selected':''}>${esc(c)}</option>`).join('')}</select>`;
+    h+=salons.filter(s=>!city||s.city==city).map(s=>`<form data-f="bookings" data-salon="${s.id}"><b>${esc(s.name)}</b><span>${esc(s.gender)} · ${esc(s.city)}، ${esc(s.area)}</span>
+    ${me&&s.services.length?`<select name="service">${s.services.map(v=>`<option value="${v.id}">${esc(v.name)} - ${money(v.price)}</option>`).join('')}</select><input name="day" type="date" min="${today()}" required><select name="hour" required><option value="">اول تاریخ را انتخاب کنید</option></select><button>رزرو</button>`:me?'':'<span>برای رزرو وارد شوید.</span>'}</form>`).join('')||'<p>هنوز سالنی نیست.</p>';
+    if(me)h+='<h2>نوبت‌های من</h2>'+list(await api('bookings'),false);
+  }
+  $('#v').innerHTML=h;
+}
+const run=async f=>{$('#msg').textContent='';try{await f();await render()}catch(e){$('#msg').textContent=e.message;scrollTo(0,0)}};
+document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;run(async()=>{
+  await api(f.dataset.f,Object.fromEntries(new FormData(f)));$('#msg').textContent='';})});
+document.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
+  if('out'in d)run(()=>api('logout',{}));
+  if(d.st)run(()=>api('booking-status',{id:d.id,status:d.st}));
+  if(d.ok)run(()=>api('admin/salons',{id:d.ok,approved:+d.v}));
+  if(d.rm)run(()=>api('services',{remove:d.rm}));});
+document.addEventListener('change',async e=>{const t=e.target;
+  if(t.id=='city'){city=t.value;render()}
+  if(t.name=='day'&&t.value){const hs=await api(`slots?salon=${t.form.dataset.salon}&day=${t.value}`);t.form.hour.innerHTML=hs.map(h=>`<option value="${h}">${h}:00</option>`).join('')||'<option value="">خالی نیست</option>'}});
+run(async()=>{});
+</script></body></html>

@@ -1,0 +1,11 @@
+name = "ayeneh"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+
+[assets]
+directory = "./public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ayeneh"
+database_id = "REPLACE_WITH_YOUR_D1_ID"
