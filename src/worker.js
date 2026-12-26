@@ -65,6 +65,7 @@ async function route(req,env){
     const s=await q('SELECT * FROM salons WHERE id=? AND approved=1',int(url.searchParams.get('salon'),1,1e12)).first();need(s,'سالن پیدا نشد',404);
     return json(await slots(q,s,day));
   }
+  if(p=='/api/bookings'){need(m==='GET'||m==='POST','روش درخواست پشتیبانی نمی‌شود',405);}
   if(p=='/api/bookings'&&m=='POST'){
     auth('customer');need(isDay(body.day));
     const v=await q('SELECT v.id,v.salon_id FROM services v JOIN salons s ON s.id=v.salon_id WHERE v.id=? AND v.active=1 AND s.approved=1',int(body.service,1,1e12)).first();need(v,'خدمت پیدا نشد',404);
