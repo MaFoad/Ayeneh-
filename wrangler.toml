@@ -1,11 +1,14 @@
 name = "ayeneh"
 main = "src/worker.js"
-compatibility_date = "2026-12-01"
+compatibility_date = "2026-12-26"
+workers_dev = true
 
 [assets]
 directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
 
 [[d1_databases]]
 binding = "DB"
 database_name = "ayeneh"
-database_id = "REPLACE_WITH_YOUR_D1_ID"
+database_id = "a559124d-18b9-470e-b2c4-b0ceff01c4de"
