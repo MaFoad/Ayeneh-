@@ -1,5 +1,16 @@
 const json=(d,status=200,h={})=>new Response(JSON.stringify(d),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...h}});
 class Fail extends Error{constructor(s,m){super(m);this.status=s}}
+async function rateLimit(q,req,path,max,windowMs){
+  const raw=req.headers.get('cf-connecting-ip')||'unknown';
+  const ip=raw.includes('.')?raw.split('.').slice(0,3).join('.')+'.0/24':raw.includes(':')?raw.split(':').slice(0,4).join(':')+'/64':'unknown';
+  const now=Date.now(),key=await sha(path+'|'+ip);
+  const row=await q(`INSERT INTO request_limits(bucket_key,window_start,hits) VALUES(?,?,1)
+    ON CONFLICT(bucket_key) DO UPDATE SET
+      hits=CASE WHEN request_limits.window_start+?<=? THEN 1 ELSE request_limits.hits+1 END,
+      window_start=CASE WHEN request_limits.window_start+?<=? THEN ? ELSE request_limits.window_start END
+    RETURNING hits`,key,now,windowMs,now,windowMs,now,now).first();
+  need(row&&row.hits<=max,'تعداد درخواست‌ها بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید',429);
+}
 const need=(c,m='ورودی نامعتبر است',s=400)=>{if(!c)throw new Fail(s,m)};
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const rand=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -34,7 +45,7 @@ async function route(req,env){
   const cookie=(v,age)=>({'set-cookie':`s=${v}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`});
   const login=async(u)=>{const t=rand();await q('INSERT INTO sessions VALUES(?,?,?)',await sha(t),u.id,Date.now()+7*864e5).run();return json({me:{name:u.name,role:u.role}},200,cookie(t,604800))};
 
-  if(p=='/api/register'){method('POST');
+  if(p=='/api/register'){method('POST');await rateLimit(q,req,p,5,3600000);
     const phone=text(body.phone,11);need(/^09\d{9}$/.test(phone),'شماره موبایل نادرست است');
     need(typeof body.password=='string'&&body.password.length>=8&&body.password.length<=100,'رمز حداقل ۸ نویسه باشد');
     const role=body.role=='owner'?'owner':'customer',name=text(body.name),salt=rand();
@@ -42,7 +53,7 @@ async function route(req,env){
     const r=await q('INSERT INTO users(name,phone,salt,hash,role) VALUES(?,?,?,?,?)',name,phone,salt,await pbkdf(body.password,salt),role).run();
     return login({id:r.meta.last_row_id,name,role});
   }
-  if(p=='/api/login'){method('POST');
+  if(p=='/api/login'){method('POST');await rateLimit(q,req,p,12,900000);
     const bad='شماره یا رمز نادرست است';
     const u=await q('SELECT * FROM users WHERE phone=?',text(body.phone,11)).first();
     need(u,bad,401);need(u.locked_until<Date.now(),'چند دقیقه دیگر امتحان کنید',429);
