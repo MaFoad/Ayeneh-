@@ -51,7 +51,7 @@ async function route(req,env){
     need(typeof body.password=='string'&&body.password.length>=8&&body.password.length<=100,'رمز حداقل ۸ نویسه باشد');
     const role=body.role=='owner'?'owner':'customer',name=text(body.name),salt=rand();
     need(!await q('SELECT 1 FROM users WHERE phone=?',phone).first(),'این شماره قبلاً ثبت شده',409);
-    const r=await q('INSERT INTO users(name,phone,salt,hash,role) VALUES(?,?,?,?,?)',name,phone,salt,await pbkdf(body.password,salt),role).run();
+    const r=await q('INSERT INTO users(name,phone,salt,hash,role) VALUES(?,?,?,?,?)',name,phone,salt,await pbkdf(body.password,salt),role).run();await audit('account.registered','user',r.meta.last_row_id,{role});
     return login({id:r.meta.last_row_id,name,role});
   }
   if(p=='/api/login'){method('POST');await rateLimit(q,req,p,12,900000);
@@ -86,7 +86,7 @@ async function route(req,env){
     const hour=int(body.hour,0,23);need((await slots(q,s,body.day)).includes(hour),'این ساعت خالی نیست',409);
     const n=await q("SELECT COUNT(*) n FROM bookings WHERE user_id=? AND day>=? AND status IN('pending','confirmed')",me.id,tehran().slice(0,10)).first();
     need(n.n<3,'حداکثر ۳ نوبت فعال دارید',429);
-    try{await q('INSERT INTO bookings(salon_id,user_id,service_id,day,hour) VALUES(?,?,?,?,?)',s.id,me.id,v.id,body.day,hour).run()}
+    try{const created=await q('INSERT INTO bookings(salon_id,user_id,service_id,day,hour) VALUES(?,?,?,?,?)',s.id,me.id,v.id,body.day,hour).run();await audit('booking.created','booking',created.meta.last_row_id,{salon_id:s.id,service_id:v.id,day:body.day,hour})}
     catch(e){need(!/UNIQUE/.test(e.message),'این ساعت همین الان رزرو شد',409);throw e}
     return json({ok:1},201);
   }
@@ -103,7 +103,7 @@ async function route(req,env){
     auth();const id=int(body.id,1,1e12);let r;
     if(me.role=='customer'){need(body.status=='cancelled');r=await q("UPDATE bookings SET status='cancelled' WHERE id=? AND user_id=? AND status IN('pending','confirmed')",id,me.id).run()}
     else{auth('owner');need(['confirmed','rejected'].includes(body.status));r=await q("UPDATE bookings SET status=? WHERE id=? AND status='pending' AND salon_id IN(SELECT id FROM salons WHERE owner_id=?)",body.status,id,me.id).run()}
-    need(r.meta.changes,'نوبت پیدا نشد',404);return json({ok:1});
+    need(r.meta.changes,'نوبت پیدا نشد',404);await audit('booking.status_changed','booking',id,{status:body.status});return json({ok:1});
   }
   if(p=='/api/my-salon'){need(m==='GET'||m==='POST','روش درخواست پشتیبانی نمی‌شود',405);
     auth('owner');
@@ -116,7 +116,7 @@ async function route(req,env){
     const same=s&&s.name==a[0]&&s.gender==a[1]&&s.city==a[2]&&s.area==a[3];
     if(s)await q('UPDATE salons SET name=?,gender=?,city=?,area=?,open_h=?,close_h=?,approved=? WHERE id=?',...a,same?s.approved:0,s.id).run();
     else await q('INSERT INTO salons(name,gender,city,area,open_h,close_h,owner_id) VALUES(?,?,?,?,?,?,?)',...a,me.id).run();
-    return json({ok:1});
+    await audit('salon.profile_updated','salon',s?.id||null);return json({ok:1});
   }
   if(p=='/api/services'){method('POST');
     auth('owner');const s=await q('SELECT id FROM salons WHERE owner_id=?',me.id).first();need(s,'اول سالن را ثبت کنید');
@@ -129,7 +129,7 @@ async function route(req,env){
     q('SELECT id,item_title,item_type,quantity,total_toman,status,created_at,paid_at FROM orders WHERE user_id=? ORDER BY created_at DESC LIMIT 30',me.id).all(),
     q("SELECT id,plan_title,price_toman,status,starts_at,ends_at FROM subscriptions WHERE user_id=? ORDER BY created_at DESC LIMIT 10",me.id).all(),
     q("SELECT id,title,status,granted_at,expires_at,content_text FROM entitlements WHERE user_id=? ORDER BY granted_at DESC LIMIT 30",me.id).all()
-  ]);return json({orders:orders.results,subscriptions:subs.results,entitlements:entitlements.results});}
+  ]);return json({orders:orders.results,subscriptions:subs.results.map(x=>({...x,status:x.ends_at<=Date.now()?'expired':x.status})),entitlements:entitlements.results.map(x=>({...x,status:x.expires_at&&x.expires_at<=Date.now()?'expired':x.status}))});}
   if(p=='/api/orders'&&m=='POST'){auth();const item=await q('SELECT * FROM catalog_items WHERE id=? AND active=1',int(body.item_id,1,1e12)).first();need(item,'محصول در دسترس نیست',404);const qty=int(body.quantity||1,1,20);if(item.item_type==='subscription')need(qty===1,'اشتراک ماهانه به‌ازای هر کاربر جداگانه خریداری می‌شود');const total=item.price_toman*qty;need(Number.isSafeInteger(total)&&total<=2e9,'مبلغ سفارش نامعتبر است');const now=Date.now();const r=await q('INSERT INTO orders(user_id,item_id,item_title,item_type,quantity,unit_price_toman,total_toman,status,payment_method,created_at) VALUES(?,?,?,?,?,?,?,\'pending\',\'manual\',?)',me.id,item.id,item.title,item.item_type,qty,item.price_toman,total,now).run();await audit('order.created','order',r.meta.last_row_id,{item_id:item.id,total_toman:total});return json({ok:1,order_id:r.meta.last_row_id,status:'pending',total_toman:total},201);}
   if(p=='/api/team'){auth('owner');const salon=await q('SELECT id FROM salons WHERE owner_id=?',me.id).first();need(salon,'ابتدا اطلاعات سالن را ثبت کنید');if(m==='GET')return json((await q('SELECT id,name,phone,specialty,active FROM salon_staff WHERE salon_id=? ORDER BY active DESC,id',salon.id).all()).results);method('POST');if(body.remove){const id=int(body.remove,1,1e12);const r=await q('UPDATE salon_staff SET active=0 WHERE id=? AND salon_id=?',id,salon.id).run();need(r.meta.changes,'عضو تیم پیدا نشد',404);await audit('team.member_deactivated','staff',id);return json({ok:1});}const count=await q('SELECT COUNT(*) n FROM salon_staff WHERE salon_id=? AND active=1',salon.id).first();need(count.n<12,'حداکثر ۱۲ عضو فعال برای هر سالن مجاز است',429);const r=await q('INSERT INTO salon_staff(salon_id,name,phone,specialty,created_at) VALUES(?,?,?,?,?)',salon.id,text(body.name,80),body.phone?text(body.phone,20):null,body.specialty?text(body.specialty,80):'',Date.now()).run();await audit('team.member_created','staff',r.meta.last_row_id);return json({ok:1,id:r.meta.last_row_id},201);}
   if(p=='/api/booking-assign'){method('POST');auth('owner');const salon=await q('SELECT id FROM salons WHERE owner_id=?',me.id).first();need(salon,'سالن پیدا نشد',404);const booking=int(body.booking_id,1,1e12),staff=body.staff_id?int(body.staff_id,1,1e12):null;if(staff)need(await q('SELECT id FROM salon_staff WHERE id=? AND salon_id=? AND active=1',staff,salon.id).first(),'آرایشگر فعال پیدا نشد',404);const r=await q('UPDATE bookings SET staff_id=? WHERE id=? AND salon_id=?',staff,booking,salon.id).run();need(r.meta.changes,'نوبت پیدا نشد',404);await audit('booking.staff_assigned','booking',booking,{staff_id:staff});return json({ok:1});}
