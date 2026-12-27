@@ -89,6 +89,8 @@ const customerPanel = html.slice(html.indexOf("if(me.role==='customer')"), html.
 assert.ok(!customerPanel.includes("api('catalog')") && !customerPanel.includes("api('account')"), 'Customer panel must not load commerce or subscriptions');
 assert.ok(!customerPanel.includes("['store','فروشگاه آیینه']") && !customerPanel.includes("['account','اشتراک و خریدها']"), 'Customer navigation must not expose store or subscription tabs');
 assert.ok(customerPanel.includes("tab==='reviews'") && customerPanel.includes("tab==='support'"), 'Customer reviews and support must remain available');
+assert.ok(customerPanel.includes("!['dashboard','salons','bookings','reviews','support'].includes(tab)"), 'Customer support tab must be reachable');
+assert.ok(worker.includes("const incidentId=crypto.randomUUID()") && worker.includes("'کد پیگیری: '+incidentId"), 'Unexpected fulfillment failures must return a traceable incident ID');
 console.log('Ayeneh subscription binding and customer UX checks: PASS');
 
 assert.ok(worker.includes("new Fail(500,'پردازش سفارش ناموفق بود؛ سفارش در وضعیت قبلی باقی ماند',500)"), 'Unexpected fulfillment errors must not be mislabeled as duplicate orders');
