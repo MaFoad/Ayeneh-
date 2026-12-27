@@ -60,6 +60,7 @@ async function route(req,env){
     need(typeof body.password=='string'&&body.password.length>=8&&body.password.length<=100,'رمز حداقل ۸ نویسه باشد');
     const role=body.role=='owner'?'owner':'customer',name=text(body.name),now=Date.now();
     need(!await q('SELECT 1 FROM users WHERE phone=?',phone).first(),'این شماره قبلاً ثبت شده',409);
+    await q('DELETE FROM registration_otps WHERE expires<=?',now).run();
     const old=await q('SELECT last_sent FROM registration_otps WHERE phone=?',phone).first();
     need(!old||now-old.last_sent>=60000,'برای دریافت کد جدید یک دقیقه صبر کنید',429);
     const salt=rand(),code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
