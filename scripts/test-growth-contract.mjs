@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
 
-const embedded = worker.match(/const INDEX_HTML = ("(?:\\\\.|[^"\\\\])*");/s);
+const embedded = worker.match(/const INDEX_HTML = ("(?:\\\\.|[^"\\\\])*");/s);/s);
 assert.ok(embedded, 'Worker must contain its HTML asset');
 assert.equal(JSON.parse(embedded[1]), html, 'Worker embedded HTML must match public/index.html');
 
@@ -13,7 +13,6 @@ assert.ok(inline, 'HTML must include its app script');
 assert.doesNotThrow(() => new Function(inline[1]), 'Inline browser JavaScript must parse');
 
 const moduleSource = worker
-  .replace('export default{async fetch(req,env){', 'const __default={async fetch(req,env){')
   .replace(/\\n};\\s*$/, '\\n}; return __default;');
 assert.doesNotThrow(() => new Function(moduleSource), 'Worker JavaScript must parse');
 
