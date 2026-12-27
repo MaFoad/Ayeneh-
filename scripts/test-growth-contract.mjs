@@ -61,5 +61,6 @@ assert.ok(scheduleMigration.includes('CLOSURE_BOOKING_CONFLICT'), 'Database trig
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS closures'), 'Canonical schema must include closures');
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS durations'), 'Canonical schema must include durations');
 assert.ok(scheduleMigration.includes('bookings_no_overlap_insert'), 'Schedule migration must enforce booking overlap');
+assert.ok(scheduleMigration.includes('BOOKING_OUTSIDE_HOURS') && scheduleMigration.includes('bookings_no_overlap_update'), 'Booking updates must remain within salon hours');
 assert.ok(scheduleMigration.includes('closures_no_existing_booking_insert'), 'Schedule migration must protect existing bookings');
 console.log('Ayeneh schedule controls checks: PASS');
