@@ -321,3 +321,15 @@ WHERE phone='09xxxxxxxxx' AND role='customer';
 - آزمون رفتاری مستقیم روی D1 آزمایشی: تلاش برای انتقال رزرو ۱ به ساعت ۱۹ با خطای `BOOKING_OUTSIDE_HOURS` رد شد؛ انتقال همان رزرو به ساعت ۱۳ با خطای `BOOKING_OVERLAP` رد شد؛ ثبت تعطیلی روی بازه رزرو فعال با خطای `CLOSURE_BOOKING_CONFLICT` رد شد.
 - read-back پس از آزمون نشان داد رزرو ۱ همچنان در ساعت ۹ و با وضعیت confirmed است؛ مجموع رزروها ۳ و تعطیلی موجود ۱ باقی ماند. همه read-backها `rows_written=0` داشتند؛ داده‌ای برای آزمون تغییر نکرد.
 - هیچ تغییری در production انجام نشد.
+
+
+## 2026-12-28 — Staging v28: subscription activation fix and customer UX
+
+- Root cause: subscription activation SQL contained six placeholders but received seven bind values. D1 returned error 7500: `Wrong number of parameter bindings for SQL query`.
+- Removed the extra bind. Read-only execution of the corrected six-bind SELECT projection succeeded; no order/subscription data was changed by this test.
+- Replaced misleading generic duplicate-order response for unexpected fulfillment failures with a server-side error log and a generic HTTP 500 response. Known conflict checks remain explicit.
+- Customer panel no longer loads catalog/account commerce data and no longer exposes store or subscription tabs. Booking, booking status, reviews, and support remain.
+- Worker v28: Version `0f0f5ccf-2fcc-45df-a7b5-7424ad11c33d`; Deployment `42f13f63-1606-403d-972b-a1b2a5213996`; 100% staging traffic.
+- D1 binding and existing secret bindings preserved. No production changes, no SMS, no payment gateway.
+- Worker JS syntax, inline UI JS syntax, and embedded/public HTML parity passed.
+- Real admin approval of pending order #3 remains unperformed so the user can confirm payment receipt first; manual browser acceptance remains required.
