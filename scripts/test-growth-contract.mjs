@@ -38,6 +38,8 @@ assert.ok(worker.includes("status='completed'"), 'Completed bookings must be sup
 assert.ok(worker.includes('need(eligible'), 'Owners must not complete future appointments');
 assert.ok(worker.includes("b.status='completed'"), 'Revenue must count completed services only');
 assert.ok(worker.includes('await db.batch(statements)'), 'Order payment and entitlement grant must be atomic');
-assert.ok(worker.includes("subscriptions_order_unique" ) || worker.includes("INSERT INTO subscriptions"), 'Subscription grant flow must be present');
+assert.ok(worker.includes("INSERT INTO subscriptions"), 'Subscription grant flow must be present');
+assert.ok(schema.includes('subscriptions_order_unique'), 'Canonical schema must enforce one subscription grant per order');
+assert.ok(atomicMigration.includes('subscriptions_order_unique'), 'Migration must enforce one subscription grant per order');
 console.log('Ayeneh growth static checks: PASS');
 console.log('Routes checked: ' + requiredRoutes.length + '; HTML/Worker sync: PASS; JS parse: PASS');
