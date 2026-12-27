@@ -165,4 +165,6 @@
 - بررسی نحو JavaScript رابط و همگامی HTML تعبیه‌شده در Worker موفق بود؛ وجود شرط جدید و assertion آزمون نیز بررسی شد.
 - پیش از اعمال، export کامل D1 آزمایشی با وضعیت `complete` تهیه شد؛ bookmark پشتیبان: `00000025-00000000-0000514e-edf2035ebbded584b4af324e8d733bf4`.
 - Migration روی staging اعمال شد؛ read-back وجود هر سه guard شامل `BOOKING_OUTSIDE_HOURS`، `BOOKING_OVERLAP` و `BOOKING_CLOSED` را تأیید کرد.
+- آزمون رفتاری روی D1 آزمایشی: UPDATE رزرو خارج از ساعت کاری با `BOOKING_OUTSIDE_HOURS`، UPDATE هم‌پوشان با `BOOKING_OVERLAP` و INSERT تعطیلی متداخل با `CLOSURE_BOOKING_CONFLICT` رد شدند.
+- read-back ثابت کرد رزروها دست‌نخورده‌اند (۳ رزرو؛ رزرو ۱ ساعت ۹، confirmed) و یک تعطیلی قبلی حفظ شده است؛ هیچ داده‌ای برای آزمون تغییر نکرد.
 - هیچ تغییری در production انجام نشد.
