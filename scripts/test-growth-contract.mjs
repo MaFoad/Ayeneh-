@@ -18,7 +18,7 @@ const moduleSource = worker
 assert.doesNotThrow(() => new Function(moduleSource), 'Worker JavaScript must parse');
 
 const requiredRoutes = [
-  '/api/me','/api/salons','/api/slots','/api/bookings','/api/booking-status',
+  '/api/register','/api/login','/api/logout','/api/me','/api/salons','/api/slots','/api/bookings','/api/booking-status',
   '/api/my-salon','/api/services','/api/catalog','/api/account','/api/orders',
   '/api/order-reference','/api/team','/api/booking-assign','/api/owner/reports',
   '/api/reviews','/api/reviews/create','/api/feedback','/api/admin/reviews',
@@ -29,6 +29,8 @@ for (const route of requiredRoutes) assert.ok(worker.includes("p=='" + route + "
 
 assert.ok(html.includes("v.salon_id=Number(f.dataset.salon)"), 'Booking form must bind the selected salon');
 assert.ok(html.includes("type==='catalog-price'"), 'Admin must be able to edit catalog prices');
+assert.ok(worker.includes('rateLimit(q,req,p,5,3600000)'), 'Registration rate limit must remain enabled');
+assert.ok(worker.includes('rateLimit(q,req,p,12,900000)'), 'Login rate limit must remain enabled');
 assert.ok(worker.includes("billing_unit==='per_user'"), 'Subscriptions must be per user');
 assert.ok(worker.includes("status='completed'"), 'Completed bookings must be supported for reviews');
 assert.ok(worker.includes('need(eligible'), 'Owners must not complete future appointments');
