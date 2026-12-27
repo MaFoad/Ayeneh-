@@ -1,8 +1,7 @@
 const json=(d,status=200,h={})=>new Response(JSON.stringify(d),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...h}});
 class Fail extends Error{constructor(s,m){super(m);this.status=s}}
 async function rateLimit(q,req,path,max,windowMs){
-  const raw=req.headers.get('cf-connecting-ip')||'unknown';
-  const ip=raw.includes('.')?raw.split('.').slice(0,3).join('.')+'.0/24':raw.includes(':')?raw.split(':').slice(0,4).join(':')+'/64':'unknown';
+  const ip=req.headers.get('cf-connecting-ip')||'unknown';
   const now=Date.now(),key=await sha(path+'|'+ip);
   const row=await q(`INSERT INTO request_limits(bucket_key,window_start,hits) VALUES(?,?,1)
     ON CONFLICT(bucket_key) DO UPDATE SET
