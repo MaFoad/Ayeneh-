@@ -9,7 +9,7 @@ body{font-family:Tahoma,sans-serif;background:#111214;color:#f2f2ee;line-height:
 .w{max-width:640px;margin:auto;padding:16px}h1{color:#e3b36b}h2{font-size:1.1rem;margin:20px 0 8px}
 .c,form{background:#1b1d21;border-radius:12px;padding:14px;margin-bottom:10px;display:grid;gap:8px}
 button,input,select{font:inherit;border-radius:10px;border:1px solid #33363c;background:#111214;color:inherit;padding:9px 12px}
-button{cursor:pointer;background:#e3b36b;color:#111;border:0}
+button{cursor:pointer;background:#e3b36b;color:#111;border:0}.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.stat{background:#24272c;border:1px solid #343840;border-radius:12px;padding:12px}.stat b{display:block;font-size:1.35rem;color:#e3b36b}.muted{color:#aaa;font-size:.9rem}.table-wrap{overflow:auto}.admin-row{background:#1b1d21;border-radius:10px;padding:10px;margin:7px 0;display:grid;gap:4px}
 </style>
 </head>
 <body><div class="w"><h1>آیینه</h1><p id="msg" role="status"></p><main id="v"></main></div>
@@ -34,7 +34,20 @@ async function render(){
   me=(await api('me')).me;
   let h=me?`<p>${esc(me.name)} <button data-out>خروج</button></p>`:'';
   if(me?.role=='admin'){
-    h+='<h2>تأیید سالن‌ها</h2>'+(await api('admin/salons')).map(s=>`<div class="c"><b>${esc(s.name)}</b><span>${esc(s.gender)} · ${esc(s.city)}، ${esc(s.area)} · ${esc(s.phone)}</span><button data-ok="${s.id}" data-v="${s.approved?0:1}">${s.approved?'غیرفعال کن':'تأیید'}</button></div>`).join('');
+    const a=await api('admin/overview');
+    h+=`<h2>داشبورد مدیریت کل</h2><button data-refresh>به‌روزرسانی اطلاعات</button>
+    <div class="stats">
+      <div class="stat"><span class="muted">کاربران (نمایش تا ۱۰۰ نفر)</span><b>${a.stats.users}</b></div>
+      <div class="stat"><span class="muted">کل سالن‌ها</span><b>${a.stats.salons}</b></div>
+      <div class="stat"><span class="muted">کل نوبت‌ها</span><b>${a.stats.bookings}</b></div>
+      <div class="stat"><span class="muted">در انتظار</span><b>${a.stats.pending}</b></div>
+      <div class="stat"><span class="muted">تأییدشده</span><b>${a.stats.confirmed}</b></div>
+      <div class="stat"><span class="muted">لغوشده</span><b>${a.stats.cancelled}</b></div>
+      <div class="stat"><span class="muted">ردشده</span><b>${a.stats.rejected}</b></div>
+    </div>
+    <h2>مدیریت تأیید سالن‌ها</h2>`+(await api('admin/salons')).map(s=>`<div class="c"><b>${esc(s.name)}</b><span>${esc(s.gender)} · ${esc(s.city)}، ${esc(s.area)} · ${esc(s.phone)}</span><span class="muted">${s.approved?'تأییدشده':'در انتظار تأیید'}</span><button data-ok="${s.id}" data-v="${s.approved?0:1}">${s.approved?'غیرفعال کن':'تأیید سالن'}</button></div>`).join('')||'<p>سالن ثبت‌شده‌ای وجود ندارد.</p>';
+    h+='<h2>آخرین نوبت‌ها</h2>'+ (a.recent.map(b=>`<div class="admin-row"><b>${esc(b.salon)} · ${esc(b.service)}</b><span>${esc(b.customer)} · ${esc(b.phone)}</span><span>${faDay(b.day)} ساعت ${b.hour}:00 · ${ST[b.status]||esc(b.status)}</span></div>`).join('')||'<p>نوبتی ثبت نشده است.</p>');
+    h+='<h2>کاربران سامانه</h2>'+ (a.users.map(u=>`<div class="admin-row"><b>${esc(u.name)}</b><span>${esc(u.phone)} · ${u.role=='admin'?'مدیر کل':u.role=='owner'?'صاحب آرایشگاه':'مشتری'}</span></div>`).join('')||'<p>کاربری وجود ندارد.</p>');
   }else if(me?.role=='owner'){
     const s=await api('my-salon'),x=s||{name:'',gender:'آقایان',city:'',area:'',open_h:9,close_h:19,services:[]};
     h+=`<h2>سالن من</h2><p>${!s?'سالن را ثبت کنید.':s.approved?'فعال':'در انتظار تأیید مدیر'}</p><form data-f="my-salon">
@@ -70,6 +83,7 @@ document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;run(a
   await api(f.dataset.f,Object.fromEntries(new FormData(f)));$('#msg').textContent='';})});
 document.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
   if('out'in d)run(()=>api('logout',{}));
+  if('refresh'in d)run(async()=>{});
   if(d.st)run(()=>api('booking-status',{id:d.id,status:d.st}));
   if(d.ok)run(()=>api('admin/salons',{id:d.ok,approved:+d.v}));
   if(d.rm)run(()=>api('services',{remove:d.rm}));});
