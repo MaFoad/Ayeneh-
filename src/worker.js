@@ -114,8 +114,9 @@ async function route(req,env){
   }
   if(p=='/api/admin/overview'){
     method('GET');auth('admin');
-    const [users,salons,bookings,pending,confirmed,cancelled,rejected]=await Promise.all([
+    const [users,userCount,salons,bookings,pending,confirmed,cancelled,rejected]=await Promise.all([
       q('SELECT id,name,phone,role FROM users ORDER BY id DESC LIMIT 100').all(),
+      q('SELECT COUNT(*) n FROM users').first(),
       q('SELECT COUNT(*) n FROM salons').first(),
       q('SELECT COUNT(*) n FROM bookings').first(),
       q("SELECT COUNT(*) n FROM bookings WHERE status='pending'").first(),
@@ -124,7 +125,7 @@ async function route(req,env){
       q("SELECT COUNT(*) n FROM bookings WHERE status='rejected'").first()
     ]);
     const recent=(await q("SELECT b.id,b.day,b.hour,b.status,u.name customer,u.phone,s.name salon,v.name service FROM bookings b JOIN users u ON u.id=b.user_id JOIN salons s ON s.id=b.salon_id JOIN services v ON v.id=b.service_id ORDER BY b.day DESC,b.hour DESC LIMIT 50").all()).results;
-    return json({stats:{users:users.results.length,salons:salons.n,bookings:bookings.n,pending:pending.n,confirmed:confirmed.n,cancelled:cancelled.n,rejected:rejected.n},users:users.results,recent});
+    return json({stats:{users:userCount.n,salons:salons.n,bookings:bookings.n,pending:pending.n,confirmed:confirmed.n,cancelled:cancelled.n,rejected:rejected.n},users:users.results,recent});
   }
   if(p=='/api/admin/salons'){need(m==='GET'||m==='POST','روش درخواست پشتیبانی نمی‌شود',405);
     auth('admin');
