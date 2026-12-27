@@ -89,7 +89,7 @@ async function render(){
 const run=async f=>{$('#msg').textContent='';try{await f();await render()}catch(e){$('#msg').textContent=e.message;scrollTo(0,0)}};
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;run(async()=>{
   const values=Object.fromEntries(new FormData(f));
-  if(f.dataset.f==='register-start'){pendingPhone=values.phone;await api('register/start',values);$('#msg').textContent='کد تأیید ارسال شد.';}
+  if(f.dataset.f==='register-start'){await api('register/start',values);pendingPhone=values.phone;$('#msg').textContent='کد تأیید ارسال شد.';}
   else if(f.dataset.f==='register-verify'){await api('register/verify',{phone:pendingPhone,code:values.code});pendingPhone='';}
   else await api(f.dataset.f,values);
 })});
