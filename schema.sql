@@ -133,3 +133,7 @@ CREATE TABLE IF NOT EXISTS feedback (
 );
 CREATE INDEX IF NOT EXISTS feedback_status_created ON feedback(status,created_at DESC);
 CREATE INDEX IF NOT EXISTS feedback_user_created ON feedback(user_id,created_at DESC);
+
+-- Salon management subscription (sample price; editable by admin).
+INSERT OR IGNORE INTO catalog_items(slug,title,description,category,item_type,price_toman,billing_period,billing_unit,duration_days,content_text,active,sort_order,created_at)
+VALUES('salon-full-monthly','اشتراک سالن کامل','فعال‌سازی مدیریت سالن زیبایی یا آرایشگاه کامل؛ شامل مدیریت تیم، خدمات و گزارش‌های مدیریتی.','اشتراک سالن','subscription',299000,'monthly','per_salon',30,'اشتراک ماهانه مدیریت سالن کامل؛ قیمت نمونه و قابل ویرایش در پنل مدیر.',1,5,unixepoch()*1000);
