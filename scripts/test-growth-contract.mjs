@@ -33,7 +33,11 @@ assert.ok(html.includes("v.salon_id=Number(f.dataset.salon)"), 'Booking form mus
 assert.ok(html.includes("type==='catalog-price'"), 'Admin must be able to edit catalog prices');
 assert.ok(worker.includes('rateLimit(q,req,p,5,3600000)'), 'Registration rate limit must remain enabled');
 assert.ok(worker.includes('rateLimit(q,req,p,12,900000)'), 'Login rate limit must remain enabled');
-assert.ok(worker.includes("billing_unit==='per_user'"), 'Subscriptions must be per user');
+assert.ok(worker.includes("billing_unit==='per_user'"), 'Per-user subscriptions must remain supported');
+assert.ok(worker.includes("billing_unit==='per_salon'"), 'Salon subscription billing unit must be supported');
+assert.ok(worker.includes("business_type==='salon'"), 'Full salon mode must be gated');
+assert.ok(html.includes('آرایشگر مستقل'), 'Independent stylist onboarding must be visible');
+assert.ok(schema.includes("business_type TEXT NOT NULL DEFAULT 'salon'"), 'Existing salons must remain full salons by default');
 assert.ok(worker.includes("status='completed'"), 'Completed bookings must be supported for reviews');
 assert.ok(worker.includes('need(eligible'), 'Owners must not complete future appointments');
 assert.ok(worker.includes("b.status='completed'"), 'Revenue must count completed services only');
