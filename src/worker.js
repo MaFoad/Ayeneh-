@@ -92,7 +92,7 @@ async function route(req,env){
   }
   if(p=='/api/bookings'&&m=='GET'){
     auth();
-    const base='SELECT b.id,b.day,b.hour,b.status,v.name service,s.name salon,st.name staff';
+    const base='SELECT b.id,b.day,b.hour,b.status,b.staff_id,v.name service,s.name salon,st.name staff';
     const from=' FROM bookings b JOIN services v ON v.id=b.service_id JOIN salons s ON s.id=b.salon_id LEFT JOIN salon_staff st ON st.id=b.staff_id';
     const r=me.role=='owner'
       ?await q(base+',u.name customer,u.phone'+from+' JOIN users u ON u.id=b.user_id WHERE s.owner_id=? ORDER BY b.day DESC,b.hour LIMIT 100',me.id).all()
