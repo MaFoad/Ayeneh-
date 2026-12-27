@@ -52,6 +52,7 @@ console.log('Ayeneh growth static checks: PASS');
 console.log('Routes checked: ' + requiredRoutes.length + '; HTML/Worker sync: PASS; JS parse: PASS');
 
 const scheduleMigration = readFileSync(new URL('../migrations/20261228_schedule_controls.sql', import.meta.url), 'utf8');
+const scheduleUpdateGuard = readFileSync(new URL('../migrations/20261228_schedule_update_guard.sql', import.meta.url), 'utf8');
 assert.ok(worker.includes("p=='/api/closures'"), 'Salon closure API must exist');
 assert.ok(worker.includes('duration_minutes'), 'Service duration must be exposed and enforced');
 assert.ok(worker.includes('start<b.hour*60+b.duration_minutes'), 'Availability must exclude overlapping booking durations');
@@ -61,6 +62,10 @@ assert.ok(scheduleMigration.includes('CLOSURE_BOOKING_CONFLICT'), 'Database trig
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS closures'), 'Canonical schema must include closures');
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS durations'), 'Canonical schema must include durations');
 assert.ok(scheduleMigration.includes('bookings_no_overlap_insert'), 'Schedule migration must enforce booking overlap');
-assert.ok(scheduleMigration.includes('BOOKING_OUTSIDE_HOURS') && scheduleMigration.includes('bookings_no_overlap_update'), 'Booking updates must remain within salon hours');
+assert.ok(scheduleMigration.includes('BOOKING_OUTSIDE_HOURS') && scheduleMigration.includes('bookings_no_overlap_insert'), 'New bookings must remain within salon hours');
+assert.ok(scheduleUpdateGuard.includes('DROP TRIGGER IF EXISTS bookings_no_overlap_update'), 'Update guard migration must replace the older update trigger');
+assert.ok(scheduleUpdateGuard.includes('CREATE TRIGGER bookings_no_overlap_update'), 'Update guard migration must recreate the update trigger');
+assert.ok(scheduleUpdateGuard.includes('BOOKING_OUTSIDE_HOURS') && scheduleUpdateGuard.includes('BOOKING_OVERLAP') && scheduleUpdateGuard.includes('BOOKING_CLOSED'), 'Updated bookings must enforce hours, overlap, and closure rules');
+assert.ok(schema.includes('DROP TRIGGER IF EXISTS bookings_no_overlap_update') && schema.includes('BOOKING_OUTSIDE_HOURS'), 'Canonical schema must contain the repaired update trigger');
 assert.ok(scheduleMigration.includes('closures_no_existing_booking_insert'), 'Schedule migration must protect existing bookings');
 console.log('Ayeneh schedule controls checks: PASS');
