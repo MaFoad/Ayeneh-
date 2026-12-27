@@ -33,7 +33,7 @@ assert.ok(html.includes("v.salon_id=Number(f.dataset.salon)"), 'Booking form mus
 assert.ok(html.includes("type==='catalog-price'"), 'Admin must be able to edit catalog prices');
 assert.ok(worker.includes('rateLimit(q,req,p,5,3600000)'), 'Registration rate limit must remain enabled');
 assert.ok(worker.includes('rateLimit(q,req,p,12,900000)'), 'Login rate limit must remain enabled');
-assert.ok(worker.includes("billing_unit==='per_user'"), 'Per-user subscriptions must remain supported');
+assert.ok(worker.includes("['per_user','per_salon'].includes(item.billing_unit)"), 'Per-user and salon subscriptions must be supported');
 assert.ok(worker.includes("billing_unit==='per_salon'"), 'Salon subscription billing unit must be supported');
 assert.ok(worker.includes("business_type==='salon'"), 'Full salon mode must be gated');
 assert.ok(worker.includes('activePlan.seat_count-1'), 'Active staff must be limited by purchased seats');
