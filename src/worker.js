@@ -191,7 +191,7 @@ async function route(req,env){
         timing.starts_at+(CASE WHEN i.duration_days>0 THEN i.duration_days ELSE 30 END)*86400000,
         ?
       FROM orders o JOIN catalog_items i ON i.id=o.item_id CROSS JOIN timing
-      WHERE o.id=? AND o.status='paid'`,order.user_id,now,now,now,now,now,id));
+      WHERE o.id=? AND o.status='paid'`,order.user_id,now,now,now,now,id));
     }else{
       statements.push(q(`INSERT INTO entitlements(user_id,item_id,order_id,title,content_text,status,granted_at,expires_at)
       SELECT o.user_id,o.item_id,o.id,o.item_title,COALESCE(i.content_text,''),'active',?,
