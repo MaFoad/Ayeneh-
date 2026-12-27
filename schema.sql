@@ -104,3 +104,31 @@ INSERT OR IGNORE INTO catalog_items(slug,title,description,category,item_type,pr
 ('content-pack-social','بسته محتوای شبکه اجتماعی','نمونه متن و ایده آماده برای معرفی خدمات و جذب مشتری.','محتوای دیجیتال','digital',39000,'one_time','one_time',0,'بسته محتوایی آیینه: ۱) معرفی خدمات ۲) پیام یادآوری نوبت ۳) پیام تشکر ۴) پیشنهاد بازگشت مشتری ۵) متن معرفی تخفیف.',1,50,unixepoch()*1000),
 ('salon-growth-course','راهنمای رشد آرایشگاه','محتوای آموزشی مدیریت نوبت، تجربه مشتری و افزایش بازگشت.','آموزش','digital',129000,'one_time','one_time',0,'راهنمای آموزشی آیینه: نظم‌دهی نوبت‌ها، ثبت عملکرد، پیگیری مشتری و بهبود تجربه مراجعه.',1,60,unixepoch()*1000),
 ('customer-growth-kit','بسته شروع جذب مشتری','خدمات برنامه‌ریزی و محتوای معرفی سالن؛ تحویل پس از تأیید سفارش.','خدمات رشد','service',99000,'one_time','one_time',0,'پس از تأیید پرداخت، درخواست ارائه این خدمت در پنل ثبت می‌شود و تیم آیینه آن را پیگیری می‌کند.',1,70,unixepoch()*1000);
+
+
+CREATE TABLE IF NOT EXISTS reviews (
+  id INTEGER PRIMARY KEY,
+  booking_id INTEGER NOT NULL UNIQUE,
+  user_id INTEGER NOT NULL,
+  salon_id INTEGER NOT NULL,
+  rating INTEGER NOT NULL CHECK(rating BETWEEN 1 AND 5),
+  comment TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','published','hidden')),
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS reviews_salon_status_created ON reviews(salon_id,status,created_at DESC);
+CREATE INDEX IF NOT EXISTS reviews_user_created ON reviews(user_id,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS feedback (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  category TEXT NOT NULL,
+  message TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','closed')),
+  admin_reply TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS feedback_status_created ON feedback(status,created_at DESC);
+CREATE INDEX IF NOT EXISTS feedback_user_created ON feedback(user_id,created_at DESC);
