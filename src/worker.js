@@ -3,6 +3,7 @@ class Fail extends Error{constructor(s,m){super(m);this.status=s}}
 async function rateLimit(q,req,path,max,windowMs){
   const ip=req.headers.get('cf-connecting-ip')||'unknown';
   const now=Date.now(),key=await sha(path+'|'+ip);
+  await q('DELETE FROM request_limits WHERE window_start<?',now-30*864e5).run();
   const row=await q(`INSERT INTO request_limits(bucket_key,window_start,hits) VALUES(?,?,1)
     ON CONFLICT(bucket_key) DO UPDATE SET
       hits=CASE WHEN request_limits.window_start+?<=? THEN 1 ELSE request_limits.hits+1 END,
