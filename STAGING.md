@@ -318,4 +318,6 @@ WHERE phone='09xxxxxxxxx' AND role='customer';
 - بررسی نحو JavaScript رابط و همگامی HTML تعبیه‌شده در Worker موفق بود؛ وجود شرط جدید و assertion آزمون نیز بررسی شد.
 - پیش از اعمال، export کامل D1 آزمایشی با وضعیت `complete` تهیه شد؛ bookmark پشتیبان: `00000025-00000000-0000514e-edf2035ebbded584b4af324e8d733bf4`.
 - Migration روی staging اعمال شد؛ read-back وجود هر سه guard شامل `BOOKING_OUTSIDE_HOURS`، `BOOKING_OVERLAP` و `BOOKING_CLOSED` را تأیید کرد. عملیات migration یک ردیف trigger را نوشت؛ read-back بدون نوشتن بود.
+- آزمون رفتاری مستقیم روی D1 آزمایشی: تلاش برای انتقال رزرو ۱ به ساعت ۱۹ با خطای `BOOKING_OUTSIDE_HOURS` رد شد؛ انتقال همان رزرو به ساعت ۱۳ با خطای `BOOKING_OVERLAP` رد شد؛ ثبت تعطیلی روی بازه رزرو فعال با خطای `CLOSURE_BOOKING_CONFLICT` رد شد.
+- read-back پس از آزمون نشان داد رزرو ۱ همچنان در ساعت ۹ و با وضعیت confirmed است؛ مجموع رزروها ۳ و تعطیلی موجود ۱ باقی ماند. همه read-backها `rows_written=0` داشتند؛ داده‌ای برای آزمون تغییر نکرد.
 - هیچ تغییری در production انجام نشد.
