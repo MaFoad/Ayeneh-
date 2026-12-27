@@ -12,6 +12,16 @@ async function rateLimit(q,req,path,max,windowMs){
   need(row&&row.hits<=max,'تعداد درخواست‌ها بیش از حد مجاز است؛ کمی بعد دوباره تلاش کنید',429);
 }
 const need=(c,m='ورودی نامعتبر است',s=400)=>{if(!c)throw new Fail(s,m)};
+async function sendOtp(phone,code,env){
+  const key=env.KAVENEGAR_API_KEY,template=env.KAVENEGAR_VERIFY_TEMPLATE;
+  need(typeof key==='string'&&key.length>10&&typeof template==='string'&&template.length>0,
+    'سرویس پیامک هنوز پیکربندی نشده است',503);
+  const params=new URLSearchParams({receptor:phone,template,token:code,type:'sms'});
+  const response=await fetch('https://api.kavenegar.com/v1/'+encodeURIComponent(key)+'/verify/lookup.json?'+params,{method:'GET',signal:AbortSignal.timeout(10000)});
+  const data=await response.json().catch(()=>null);
+  need(response.ok&&data?.return?.status===200,'ارسال کد تأیید انجام نشد؛ کمی بعد دوباره تلاش کنید',502);
+}
+
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const rand=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
 const sha=async s=>hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s)));
@@ -45,13 +55,37 @@ async function route(req,env){
   const cookie=(v,age)=>({'set-cookie':`s=${v}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`});
   const login=async(u)=>{const t=rand();await q('INSERT INTO sessions VALUES(?,?,?)',await sha(t),u.id,Date.now()+7*864e5).run();return json({me:{name:u.name,role:u.role}},200,cookie(t,604800))};
 
-  if(p=='/api/register'){method('POST');await rateLimit(q,req,p,5,3600000);
-    const phone=text(body.phone,11);need(/^09\d{9}$/.test(phone),'شماره موبایل نادرست است');
+  if(p=='/api/register/start'){method('POST');await rateLimit(q,req,p,5,3600000);
+    const phone=text(body.phone,11);need(/^09\\d{9}$/.test(phone),'شماره موبایل نادرست است');
     need(typeof body.password=='string'&&body.password.length>=8&&body.password.length<=100,'رمز حداقل ۸ نویسه باشد');
-    const role=body.role=='owner'?'owner':'customer',name=text(body.name),salt=rand();
+    const role=body.role=='owner'?'owner':'customer',name=text(body.name),now=Date.now();
     need(!await q('SELECT 1 FROM users WHERE phone=?',phone).first(),'این شماره قبلاً ثبت شده',409);
-    const r=await q('INSERT INTO users(name,phone,salt,hash,role) VALUES(?,?,?,?,?)',name,phone,salt,await pbkdf(body.password,salt),role).run();
-    return login({id:r.meta.last_row_id,name,role});
+    const old=await q('SELECT last_sent FROM registration_otps WHERE phone=?',phone).first();
+    need(!old||now-old.last_sent>=60000,'برای دریافت کد جدید یک دقیقه صبر کنید',429);
+    const salt=rand(),code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
+    const otpSalt=rand(),passwordHash=await pbkdf(body.password,salt),otpHash=await sha(otpSalt+'|'+code);
+    await sendOtp(phone,code,env);
+    await q(`INSERT INTO registration_otps(phone,name,role,password_salt,password_hash,otp_salt,otp_hash,expires,attempts,last_sent)
+      VALUES(?,?,?,?,?,?,?,?,0,?) ON CONFLICT(phone) DO UPDATE SET name=excluded.name,role=excluded.role,
+      password_salt=excluded.password_salt,password_hash=excluded.password_hash,otp_salt=excluded.otp_salt,
+      otp_hash=excluded.otp_hash,expires=excluded.expires,attempts=0,last_sent=excluded.last_sent`,
+      phone,name,role,salt,passwordHash,otpSalt,otpHash,now+300000,now).run();
+    return json({pending:true,message:'کد تأیید ارسال شد'},200);
+  }
+  if(p=='/api/register/verify'){method('POST');await rateLimit(q,req,p,10,900000);
+    const phone=text(body.phone,11),code=text(body.code,6);need(/^09\\d{9}$/.test(phone)&&/^\\d{6}$/.test(code),'اطلاعات تأیید نامعتبر است');
+    const pending=await q('SELECT * FROM registration_otps WHERE phone=?',phone).first();
+    need(pending&&pending.expires>Date.now(),'کد منقضی شده است؛ دوباره درخواست کد کنید',410);
+    need(pending.attempts<5,'تعداد تلاش بیش از حد مجاز است؛ دوباره کد درخواست کنید',429);
+    if(await sha(pending.otp_salt+'|'+code)!==pending.otp_hash){
+      await q('UPDATE registration_otps SET attempts=attempts+1 WHERE phone=?',phone).run();
+      need(false,'کد تأیید نادرست است',400);
+    }
+    need(!await q('SELECT 1 FROM users WHERE phone=?',phone).first(),'این شماره قبلاً ثبت شده',409);
+    const result=await q('INSERT INTO users(name,phone,salt,hash,role) VALUES(?,?,?,?,?)',
+      pending.name,phone,pending.password_salt,pending.password_hash,pending.role).run();
+    await q('DELETE FROM registration_otps WHERE phone=?',phone).run();
+    return login({id:result.meta.last_row_id,name:pending.name,role:pending.role});
   }
   if(p=='/api/login'){method('POST');await rateLimit(q,req,p,12,900000);
     const bad='شماره یا رمز نادرست است';
