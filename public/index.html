@@ -20,7 +20,7 @@ const ST={pending:'در انتظار',confirmed:'تأیید شد',rejected:'رد
 const money=n=>n.toLocaleString('fa-IR')+' تومان';
 const faDay=d=>new Date(d+'T12:00').toLocaleDateString('fa-IR');
 const today=()=>new Date(Date.now()+12600000).toISOString().slice(0,10);
-let me=null,salons=[],city='',poller=null,pollBusy=false,shouldPollBookings=false;
+let me=null,salons=[],city='',poller=null,pollBusy=false,shouldPollBookings=false,pendingPhone='';
 async function api(path,body){
   const r=await fetch('/api/'+path,body?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)}:{});
   const d=await r.json();if(!r.ok)throw Error(d.error);return d;
@@ -59,8 +59,8 @@ async function render(){
     <form data-f="services"><input name="name" placeholder="نام خدمت" required><input name="price" type="number" min="0" placeholder="قیمت (تومان)" required><button>افزودن</button></form><h2>نوبت‌ها</h2><p id="booking-sync-status" class="muted" role="status" aria-live="polite">به‌روزرسانی خودکار هر ۱۰ ثانیه</p><div id="booking-list">${list(await api('bookings'),true)}</div>`;}
   }else{
     salons=await api('salons');
-    if(!me)h+=`<form data-f="login"><b>ورود</b><input name="phone" type="tel" placeholder="09xxxxxxxxx" required><input name="password" type="password" placeholder="رمز" required><button>ورود</button></form>
-    <form data-f="register"><b>ثبت‌نام</b><input name="name" placeholder="نام" required><input name="phone" type="tel" placeholder="09xxxxxxxxx" required><input name="password" type="password" minlength="8" placeholder="رمز (حداقل ۸ نویسه)" required><select name="role"><option value="customer">مشتری هستم</option><option value="owner">آرایشگاه هستم</option></select><button>ساخت حساب</button></form>`;
+    if(!me)h+=pendingPhone?`<form data-f="register-verify"><b>تأیید شماره ${esc(pendingPhone)}</b><input name="code" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" placeholder="کد ۶ رقمی" required><button>تأیید و ساخت حساب</button><button type="button" data-cancel-otp>بازگشت</button></form>`:`<form data-f="login"><b>ورود</b><input name="phone" type="tel" placeholder="09xxxxxxxxx" required><input name="password" type="password" placeholder="رمز" required><button>ورود</button></form>
+    <form data-f="register-start"><b>ثبت‌نام</b><input name="name" placeholder="نام" required><input name="phone" type="tel" placeholder="09xxxxxxxxx" required><input name="password" type="password" minlength="8" placeholder="رمز (حداقل ۸ نویسه)" required><select name="role"><option value="customer">مشتری هستم</option><option value="owner">آرایشگاه هستم</option></select><button>ساخت حساب</button></form>`;
     const cities=[...new Set(salons.map(s=>s.city))];
     h+=`<h2>آرایشگاه‌ها</h2><select id="city"><option value="">همه شهرها</option>${cities.map(c=>`<option ${c==city?'selected':''}>${esc(c)}</option>`).join('')}</select>`;
     h+=salons.filter(s=>!city||s.city==city).map(s=>`<form data-f="bookings" data-salon="${s.id}"><b>${esc(s.name)}</b><span>${esc(s.gender)} · ${esc(s.city)}، ${esc(s.area)}</span>
@@ -88,9 +88,14 @@ async function render(){
 }
 const run=async f=>{$('#msg').textContent='';try{await f();await render()}catch(e){$('#msg').textContent=e.message;scrollTo(0,0)}};
 document.addEventListener('submit',e=>{e.preventDefault();const f=e.target;run(async()=>{
-  await api(f.dataset.f,Object.fromEntries(new FormData(f)));$('#msg').textContent='';})});
+  const values=Object.fromEntries(new FormData(f));
+  if(f.dataset.f==='register-start'){pendingPhone=values.phone;await api('register/start',values);$('#msg').textContent='کد تأیید ارسال شد.';}
+  else if(f.dataset.f==='register-verify'){await api('register/verify',{phone:pendingPhone,code:values.code});pendingPhone='';}
+  else await api(f.dataset.f,values);
+})});
 document.addEventListener('click',e=>{const d=e.target.closest('button')?.dataset;if(!d)return;
   if('out'in d)run(()=>api('logout',{}));
+  if('cancelOtp'in d)run(async()=>{pendingPhone='';});
   if('refresh'in d)run(async()=>{});
   if(d.st)run(()=>api('booking-status',{id:d.id,status:d.st}));
   if(d.ok)run(()=>api('admin/salons',{id:d.ok,approved:+d.v}));
