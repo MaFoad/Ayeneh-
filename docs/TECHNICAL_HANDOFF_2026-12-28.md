@@ -184,6 +184,13 @@ node scripts/test-growth-contract.mjs
 
 در سوابق اولیه مستندات، شماره نسخه قبلی درج شده بود؛ شناسه‌های بالا وضعیت نهایی Worker پس از اصلاح فرم مدت خدمت را نشان می‌دهند.
 
+## ۱۰.۱. اصلاح تکمیلی trigger به‌روزرسانی رزرو
+
+- Migration `20261228_schedule_update_guard.sql` پس از export کامل staging اعمال شد.
+- وضعیت export: `complete`؛ bookmark: `00000025-00000000-0000514e-edf2035ebbded584b4af324e8d733bf4`.
+- read-back از `sqlite_master` تأیید کرد trigger `bookings_no_overlap_update` هر سه کنترل `BOOKING_OUTSIDE_HOURS`، `BOOKING_OVERLAP` و `BOOKING_CLOSED` را حفظ می‌کند.
+- این تغییر فقط روی D1 آزمایشی اعمال شده و Worker نیازی به انتشار مجدد نداشت؛ منطق اصلاح در SQL trigger است.
+
 ## ۱۱. وضعیت Production و ایمنی انتشار
 
 - Worker تولیدی تغییر نکرده است.
