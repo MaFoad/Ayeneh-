@@ -191,6 +191,15 @@ node scripts/test-growth-contract.mjs
 - read-back از `sqlite_master` تأیید کرد trigger `bookings_no_overlap_update` هر سه کنترل `BOOKING_OUTSIDE_HOURS`، `BOOKING_OVERLAP` و `BOOKING_CLOSED` را حفظ می‌کند.
 - این تغییر فقط روی D1 آزمایشی اعمال شده و Worker نیازی به انتشار مجدد نداشت؛ منطق اصلاح در SQL trigger است.
 
+## ۱۰.۲. آزمون رفتاری Triggerها در D1 آزمایشی
+
+با استفاده از داده‌های staging و درخواست‌های تغییردهنده‌ای که باید به‌وسیله trigger رد شوند، موارد زیر بررسی شدند:
+- تغییر ساعت رزرو ۱ به ۱۹: رد با `BOOKING_OUTSIDE_HOURS`.
+- انتقال رزرو ۱ به ساعت رزرو دیگر (۱۳): رد با `BOOKING_OVERLAP`.
+- ثبت تعطیلی در ساعت رزرو فعال: رد با `CLOSURE_BOOKING_CONFLICT`.
+
+Read-back نهایی: رزرو ۱ همچنان ساعت ۹ و وضعیت confirmed؛ مجموع رزروها ۳؛ تعطیلی ثبت‌شده قبلی حفظ شد. همه queryهای read-back دارای `rows_written=0` و `changed_db=false` بودند. آزمون‌ها هیچ داده‌ای را تغییر ندادند.
+
 ## ۱۱. وضعیت Production و ایمنی انتشار
 
 - Worker تولیدی تغییر نکرده است.
