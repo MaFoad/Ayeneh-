@@ -316,5 +316,6 @@ WHERE phone='09xxxxxxxxx' AND role='customer';
 - اصلاح در شاخه توسعه ثبت شد: `migrations/20261228_schedule_update_guard.sql`؛ trigger قبلی بازسازی می‌شود و خطای `BOOKING_OUTSIDE_HOURS` را در UPDATE نیز اعمال می‌کند.
 - ساختار مرجع `schema.sql` و آزمون قراردادی `scripts/test-growth-contract.mjs` هم‌زمان اصلاح شدند.
 - بررسی نحو JavaScript رابط و همگامی HTML تعبیه‌شده در Worker موفق بود؛ وجود شرط جدید و assertion آزمون نیز بررسی شد.
-- این Migration هنوز روی D1 آزمایشی اعمال نشده است؛ پیش از اعمال باید export پشتیبان تازه تهیه و کامل بودن آن تأیید شود. تا آن زمان این اصلاح فقط در کد شاخه است.
+- پیش از اعمال، export کامل D1 آزمایشی با وضعیت `complete` تهیه شد؛ bookmark پشتیبان: `00000025-00000000-0000514e-edf2035ebbded584b4af324e8d733bf4`.
+- Migration روی staging اعمال شد؛ read-back وجود هر سه guard شامل `BOOKING_OUTSIDE_HOURS`، `BOOKING_OVERLAP` و `BOOKING_CLOSED` را تأیید کرد. عملیات migration یک ردیف trigger را نوشت؛ read-back بدون نوشتن بود.
 - هیچ تغییری در production انجام نشد.
