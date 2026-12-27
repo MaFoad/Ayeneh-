@@ -333,3 +333,16 @@ WHERE phone='09xxxxxxxxx' AND role='customer';
 - D1 binding and existing secret bindings preserved. No production changes, no SMS, no payment gateway.
 - Worker JS syntax, inline UI JS syntax, and embedded/public HTML parity passed.
 - Real admin approval of pending order #3 remains unperformed so the user can confirm payment receipt first; manual browser acceptance remains required.
+
+
+## اصلاح تکمیلی خطای تأیید اشتراک و مسیر پشتیبانی مشتری — ۲۸ دسامبر ۲۰۲۶
+
+- بررسی نسخه فعال staging نشان داد Worker نسخه ۲۸ با اصلاح قبلی شش bind در مسیر فعال‌سازی اشتراک منتشر شده است.
+- D1 staging به‌صورت read-only بررسی شد: سفارش‌های اشتراک شماره ۳، ۶، ۱۱ و ۱۲ همچنان pending هستند؛ هیچ‌کدام توسط این بررسی تأیید یا تغییر داده نشدند.
+- اجرای SELECT محاسباتی برای سفارش سالن شماره ۱۱ با همان پارامترهای زمان‌بندی، مبلغ/تعداد صندلی و بازه ۳۰ روزه را درست برگرداند؛ EXPLAIN INSERT با شش bind نیز موفق بود. هر دو بررسی rows_written=0 داشتند.
+- ایندکس یکتای subscriptions_order_unique در staging موجود است؛ اشتراک‌های فعلی به سفارش‌های ۱ و ۲ متصل‌اند و سفارش‌های pending تکراری اعطای اشتراک ندارند.
+- برای تشخیص خطای runtime باقی‌مانده، مسیر خطای غیرمنتظره در تأیید سفارش اکنون شناسه پیگیری یکتا ثبت و به مدیر نمایش می‌دهد؛ متن خطای داخلی به کاربر افشا نمی‌شود.
+- یک ناهماهنگی رابط مشتری اصلاح شد: تب پشتیبانی در فهرست بود اما guard مسیریابی آن را به داشبورد برمی‌گرداند. اکنون پشتیبانی قابل دسترس است؛ فروشگاه/خرید/اشتراک همچنان از پنل مشتری حذف هستند.
+- HTML تعبیه‌شده در Worker با public/index.html همگام شد و آزمون قراردادی برای دسترسی پشتیبانی و شناسه پیگیری گسترش یافت.
+- آزمون واقعی کلیک تأیید سفارش هنوز انجام نشده است؛ سفارش‌های pending عمداً دست‌نخورده باقی ماندند. نسخه v28 در زمان این ثبت همچنان نسخه فعال staging بود؛ تغییرات جدید در شاخه توسعه ثبت می‌شوند تا پس از بررسی، نسخه بعدی staging منتشر شود.
+- Production، پیامک و درگاه پرداخت تغییر نکردند.
