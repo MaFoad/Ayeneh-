@@ -36,6 +36,9 @@ assert.ok(worker.includes('rateLimit(q,req,p,12,900000)'), 'Login rate limit mus
 assert.ok(worker.includes("billing_unit==='per_user'"), 'Per-user subscriptions must remain supported');
 assert.ok(worker.includes("billing_unit==='per_salon'"), 'Salon subscription billing unit must be supported');
 assert.ok(worker.includes("business_type==='salon'"), 'Full salon mode must be gated');
+assert.ok(worker.includes('activePlan.seat_count-1'), 'Active staff must be limited by purchased seats');
+assert.ok(worker.includes('o.quantity'), 'Subscription grants must retain purchased seat quantity');
+assert.ok(schema.includes('seat_count INTEGER NOT NULL DEFAULT 1'), 'Subscription seat count must be stored');
 assert.ok(html.includes('آرایشگر مستقل'), 'Independent stylist onboarding must be visible');
 assert.ok(schema.includes("business_type TEXT NOT NULL DEFAULT 'salon'"), 'Existing salons must remain full salons by default');
 assert.ok(worker.includes("status='completed'"), 'Completed bookings must be supported for reviews');
