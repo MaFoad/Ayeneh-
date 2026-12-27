@@ -112,6 +112,20 @@ async function route(req,env){
     else await q('INSERT INTO services(salon_id,name,price) VALUES(?,?,?)',s.id,text(body.name),int(body.price,0,1e9)).run();
     return json({ok:1});
   }
+  if(p=='/api/admin/overview'){
+    method('GET');auth('admin');
+    const [users,salons,bookings,pending,confirmed,cancelled,rejected]=await Promise.all([
+      q('SELECT id,name,phone,role FROM users ORDER BY id DESC LIMIT 100').all(),
+      q('SELECT COUNT(*) n FROM salons').first(),
+      q('SELECT COUNT(*) n FROM bookings').first(),
+      q("SELECT COUNT(*) n FROM bookings WHERE status='pending'").first(),
+      q("SELECT COUNT(*) n FROM bookings WHERE status='confirmed'").first(),
+      q("SELECT COUNT(*) n FROM bookings WHERE status='cancelled'").first(),
+      q("SELECT COUNT(*) n FROM bookings WHERE status='rejected'").first()
+    ]);
+    const recent=(await q("SELECT b.id,b.day,b.hour,b.status,u.name customer,u.phone,s.name salon,v.name service FROM bookings b JOIN users u ON u.id=b.user_id JOIN salons s ON s.id=b.salon_id JOIN services v ON v.id=b.service_id ORDER BY b.day DESC,b.hour DESC LIMIT 50").all()).results;
+    return json({stats:{users:users.results.length,salons:salons.n,bookings:bookings.n,pending:pending.n,confirmed:confirmed.n,cancelled:cancelled.n,rejected:rejected.n},users:users.results,recent});
+  }
   if(p=='/api/admin/salons'){need(m==='GET'||m==='POST','روش درخواست پشتیبانی نمی‌شود',405);
     auth('admin');
     if(m=='GET')return json((await q('SELECT s.id,s.name,s.gender,s.city,s.area,s.approved,u.phone FROM salons s JOIN users u ON u.id=s.owner_id ORDER BY s.approved,s.id').all()).results);
