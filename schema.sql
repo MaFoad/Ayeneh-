@@ -69,6 +69,7 @@ CREATE TABLE IF NOT EXISTS subscriptions (
   created_at INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS subscriptions_user_status ON subscriptions(user_id,status,ends_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS subscriptions_order_unique ON subscriptions(order_id);
 
 CREATE TABLE IF NOT EXISTS entitlements (
   id INTEGER PRIMARY KEY,
