@@ -56,8 +56,8 @@ assert.ok(worker.includes("p=='/api/closures'"), 'Salon closure API must exist')
 assert.ok(worker.includes('duration_minutes'), 'Service duration must be exposed and enforced');
 assert.ok(worker.includes('start<b.hour*60+b.duration_minutes'), 'Availability must exclude overlapping booking durations');
 assert.ok(worker.includes('c.hour===-1'), 'Full-day closures must block availability');
-assert.ok(worker.includes('BOOKING_OVERLAP'), 'Database trigger must prevent concurrent overlapping bookings');
-assert.ok(worker.includes('CLOSURE_BOOKING_CONFLICT'), 'Database trigger must protect existing bookings from closures');
+assert.ok(scheduleMigration.includes('BOOKING_OVERLAP'), 'Database trigger must prevent concurrent overlapping bookings');
+assert.ok(scheduleMigration.includes('CLOSURE_BOOKING_CONFLICT'), 'Database trigger must protect existing bookings from closures');
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS closures'), 'Canonical schema must include closures');
 assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS durations'), 'Canonical schema must include durations');
 assert.ok(scheduleMigration.includes('bookings_no_overlap_insert'), 'Schedule migration must enforce booking overlap');
