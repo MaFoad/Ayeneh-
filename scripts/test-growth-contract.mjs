@@ -3,6 +3,8 @@ import { readFileSync } from 'node:fs';
 
 const worker = readFileSync(new URL('../src/worker.js', import.meta.url), 'utf8');
 const html = readFileSync(new URL('../public/index.html', import.meta.url), 'utf8');
+const schema = readFileSync(new URL('../schema.sql', import.meta.url), 'utf8');
+const atomicMigration = readFileSync(new URL('../migrations/20261227_order_grants_atomic.sql', import.meta.url), 'utf8');
 
 const embedded = worker.match(/const INDEX_HTML = ("(?:\\.|[^"\\])*");/s);
 assert.ok(embedded, 'Worker must contain its HTML asset');
