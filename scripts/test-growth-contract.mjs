@@ -69,3 +69,16 @@ assert.ok(scheduleUpdateGuard.includes('BOOKING_OUTSIDE_HOURS') && scheduleUpdat
 assert.ok(schema.includes('DROP TRIGGER IF EXISTS bookings_no_overlap_update') && schema.includes('BOOKING_OUTSIDE_HOURS'), 'Canonical schema must contain the repaired update trigger');
 assert.ok(scheduleMigration.includes('closures_no_existing_booking_insert'), 'Schedule migration must protect existing bookings');
 console.log('Ayeneh schedule controls checks: PASS');
+
+assert.ok(worker.includes("const auth=role=>{need(me,'ابتدا وارد شوید',401);need(!role||me.role==role,'دسترسی ندارید',403)}"), 'Role gate must require a session and exact role');
+assert.ok(worker.includes("auth('customer');need(isDay(body.day))"), 'Only customers may create bookings');
+assert.ok(worker.includes("WHERE s.owner_id=?"), 'Owner booking scope must be constrained to owned salons');
+assert.ok(worker.includes("WHERE b.user_id=? ORDER BY b.day DESC,b.hour LIMIT 100"), 'Customer booking list must be scoped to the current user');
+assert.ok(worker.includes("auth('admin');") && worker.includes("if(p=='/api/admin/orders')"), 'Admin order operations must require admin role');
+assert.ok(worker.includes("auth('admin');if(m==='GET')return json((await q('SELECT id,slug,title"), 'Catalog administration must require admin role');
+assert.ok(worker.includes("auth('customer');const booking=int(body.booking_id"), 'Only customers may submit reviews');
+assert.ok(worker.includes("need(me.role==='owner','اشتراک سالن فقط برای حساب آرایشگر قابل خرید است',403)"), 'Salon subscriptions must be owner-only');
+assert.ok(worker.includes("const total=item.price_toman*qty"), 'Order totals must be calculated server-side');
+assert.ok(worker.includes("await db.batch(statements)"), 'Payment and entitlement grant must remain atomic');
+assert.ok(schema.includes('order_id INTEGER NOT NULL UNIQUE'), 'Entitlements must be unique per order');
+console.log('Ayeneh role and commerce security assertions: PASS');
