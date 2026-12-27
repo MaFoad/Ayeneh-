@@ -73,20 +73,20 @@ async function route(req,env){
 
   if(p=='/api/salons'){method('GET');
     const s=(await q('SELECT id,name,gender,city,area,business_type FROM salons WHERE approved=1 ORDER BY city,area').all()).results;
-    const v=(await q('SELECT id,salon_id,name,price FROM services WHERE active=1').all()).results;
+    const v=(await q('SELECT v.id,v.salon_id,v.name,v.price,COALESCE(d.minutes,60) duration_minutes FROM services v LEFT JOIN durations d ON d.service_id=v.id WHERE v.active=1').all()).results;
     return json(s.map(x=>({...x,services:v.filter(y=>y.salon_id==x.id)})));
   }
   if(p=='/api/slots'){method('GET');
     const day=url.searchParams.get('day');need(isDay(day));
     const s=await q('SELECT * FROM salons WHERE id=? AND approved=1',int(url.searchParams.get('salon'),1,1e12)).first();need(s,'سالن پیدا نشد',404);
-    return json(await slots(q,s,day));
+    const serviceId=url.searchParams.get('service');if(serviceId){const v=await q('SELECT id FROM services WHERE id=? AND salon_id=? AND active=1',int(serviceId,1,1e12),s.id).first();need(v,'خدمت پیدا نشد',404);}return json(await slots(q,s,day,serviceId?Number(serviceId):null));
   }
   if(p=='/api/bookings'){need(m==='GET'||m==='POST','روش درخواست پشتیبانی نمی‌شود',405);}
   if(p=='/api/bookings'&&m=='POST'){
     auth('customer');need(isDay(body.day));
-    const v=await q('SELECT v.id,v.salon_id FROM services v JOIN salons s ON s.id=v.salon_id WHERE v.id=? AND v.active=1 AND s.approved=1',int(body.service,1,1e12)).first();need(v,'خدمت پیدا نشد',404);if(body.salon_id)need(int(body.salon_id,1,1e12)===v.salon_id,'خدمت با آرایشگاه انتخاب‌شده مطابقت ندارد',409);
+    const v=await q('SELECT v.id,v.salon_id,COALESCE(d.minutes,60) duration_minutes FROM services v JOIN salons s ON s.id=v.salon_id LEFT JOIN durations d ON d.service_id=v.id WHERE v.id=? AND v.active=1 AND s.approved=1',int(body.service,1,1e12)).first();need(v,'خدمت پیدا نشد',404);if(body.salon_id)need(int(body.salon_id,1,1e12)===v.salon_id,'خدمت با آرایشگاه انتخاب‌شده مطابقت ندارد',409);
     const s=await q('SELECT * FROM salons WHERE id=?',v.salon_id).first();
-    const hour=int(body.hour,0,23);need((await slots(q,s,body.day)).includes(hour),'این ساعت خالی نیست',409);
+    const hour=int(body.hour,0,23);need((await slots(q,s,body.day,v.id)).includes(hour),'این ساعت با مدت خدمت، رزروهای دیگر یا تعطیلی سالن تداخل دارد',409);
     const n=await q("SELECT COUNT(*) n FROM bookings WHERE user_id=? AND day>=? AND status IN('pending','confirmed')",me.id,tehran().slice(0,10)).first();
     need(n.n<3,'حداکثر ۳ نوبت فعال دارید',429);
     try{const created=await q('INSERT INTO bookings(salon_id,user_id,service_id,day,hour) VALUES(?,?,?,?,?)',s.id,me.id,v.id,body.day,hour).run();await audit('booking.created','booking',created.meta.last_row_id,{salon_id:s.id,service_id:v.id,day:body.day,hour})}
@@ -112,7 +112,7 @@ async function route(req,env){
     auth('owner');
     const s=await q('SELECT * FROM salons WHERE owner_id=?',me.id).first();
     const salonPlan=await q("SELECT 1 FROM subscriptions sub JOIN catalog_items ci ON ci.id=sub.item_id WHERE sub.user_id=? AND ci.billing_unit='per_salon' AND sub.status='active' AND sub.starts_at<=? AND sub.ends_at>? LIMIT 1",me.id,Date.now(),Date.now()).first();
-    if(m=='GET')return json(s?{...s,subscription_active:!!salonPlan,services:(await q('SELECT id,name,price FROM services WHERE salon_id=? AND active=1',s.id).all()).results,staff:(await q('SELECT id,name,phone,specialty,active FROM salon_staff WHERE salon_id=? ORDER BY active DESC,id',s.id).all()).results}:null);
+    if(m=='GET')return json(s?{...s,subscription_active:!!salonPlan,services:(await q('SELECT v.id,v.name,v.price,COALESCE(d.minutes,60) duration_minutes FROM services v LEFT JOIN durations d ON d.service_id=v.id WHERE v.salon_id=? AND v.active=1',s.id).all()).results,staff:(await q('SELECT id,name,phone,specialty,active FROM salon_staff WHERE salon_id=? ORDER BY active DESC,id',s.id).all()).results}:null);
     const open=int(body.open_h,0,23),close=int(body.close_h,1,24);need(open<close,'ساعت کاری نادرست است');
     need(['آقایان','بانوان'].includes(body.gender));
     const businessType=body.business_type==='salon'?'salon':'individual';
@@ -125,12 +125,9 @@ async function route(req,env){
     else await q('INSERT INTO salons(name,gender,city,area,open_h,close_h,owner_id,business_type,subscription_required) VALUES(?,?,?,?,?,?,?, ?,?)',...a,me.id,businessType,businessType==='salon'?1:0).run();
     await audit('salon.profile_updated','salon',s?.id||null);return json({ok:1});
   }
-  if(p=='/api/services'){method('POST');
-    auth('owner');const s=await q('SELECT id FROM salons WHERE owner_id=?',me.id).first();need(s,'اول سالن را ثبت کنید');
-    if(body.remove)await q('UPDATE services SET active=0 WHERE id=? AND salon_id=?',int(body.remove,1,1e12),s.id).run();
-    else await q('INSERT INTO services(salon_id,name,price) VALUES(?,?,?)',s.id,text(body.name),int(body.price,0,1e9)).run();
-    return json({ok:1});
+  if(p=='/api/services'){method('POST');auth('owner');const s=await q('SELECT id,close_h FROM salons WHERE owner_id=?',me.id).first();need(s,'اول سالن را ثبت کنید');if(body.remove){await q('UPDATE services SET active=0 WHERE id=? AND salon_id=?',int(body.remove,1,1e12),s.id).run();}else if(body.duration_minutes!==undefined&&body.id){const id=int(body.id,1,1e12),minutes=int(body.duration_minutes,15,480);const owned=await q('SELECT id FROM services WHERE id=? AND salon_id=? AND active=1',id,s.id).first();need(owned,'خدمت پیدا نشد',404);need(minutes<=s.close_h*60,'مدت خدمت از ساعات کاری سالن بیشتر است');const clashes=await q("SELECT COUNT(*) n FROM bookings a JOIN bookings b ON a.salon_id=b.salon_id AND a.day=b.day AND a.id<b.id JOIN services va ON va.id=a.service_id JOIN services vb ON vb.id=b.service_id LEFT JOIN durations da ON da.service_id=va.id LEFT JOIN durations db ON db.service_id=vb.id WHERE a.salon_id=? AND a.status IN('pending','confirmed') AND b.status IN('pending','confirmed') AND ((a.service_id=? AND a.hour*60 < b.hour*60+COALESCE(db.minutes,60) AND b.hour*60 < a.hour*60+?) OR (b.service_id=? AND b.hour*60 < a.hour*60+COALESCE(da.minutes,60) AND a.hour*60 < b.hour*60+?))",s.id,id,minutes,id,minutes).first();need(!clashes.n,'این مدت باعث تداخل نوبت‌های ثبت‌شده می‌شود',409);const closed=await q("SELECT COUNT(*) n FROM bookings b JOIN closures c ON c.salon_id=b.salon_id AND c.day=b.day WHERE b.salon_id=? AND b.service_id=? AND b.status IN('pending','confirmed') AND (c.hour=-1 OR (b.hour*60 < c.hour*60+60 AND c.hour*60 < b.hour*60+?))",s.id,id,minutes).first();need(!closed.n,'این مدت با تعطیلی ثبت‌شده تداخل دارد',409);await q('INSERT INTO durations(service_id,minutes) VALUES(?,?) ON CONFLICT(service_id) DO UPDATE SET minutes=excluded.minutes',id,minutes).run();await audit('service.duration_updated','service',id,{duration_minutes:minutes});}else{const name=text(body.name),price=int(body.price,0,1e9),minutes=int(body.duration_minutes||60,15,480);need(minutes<=s.close_h*60,'مدت خدمت از ساعات کاری سالن بیشتر است');const r=await q('INSERT INTO services(salon_id,name,price) VALUES(?,?,?)',s.id,name,price).run();await q('INSERT INTO durations(service_id,minutes) VALUES(?,?)',r.meta.last_row_id,minutes).run();await audit('service.created','service',r.meta.last_row_id,{duration_minutes:minutes});}return json({ok:1});
   }
+  if(p=='/api/closures'){need(m==='GET'||m==='POST'||m==='DELETE','روش درخواست پشتیبانی نمی‌شود',405);auth('owner');const s=await q('SELECT id FROM salons WHERE owner_id=?',me.id).first();need(s,'ابتدا پروفایل کاری را ثبت کنید');if(m==='GET')return json((await q('SELECT day,hour FROM closures WHERE salon_id=? ORDER BY day,hour',s.id).all()).results);const day=text(body.day,10);need(isDay(day),'تاریخ تعطیلی نامعتبر است');const hour=body.hour===-1?-1:int(body.hour,0,23);if(m==='DELETE'){const r=await q('DELETE FROM closures WHERE salon_id=? AND day=? AND hour=?',s.id,day,hour).run();need(r.meta.changes,'تعطیلی پیدا نشد',404);await audit('salon.closure_removed','closure',null,{day,hour});return json({ok:1});}const conflicts=hour===-1?await q("SELECT COUNT(*) n FROM bookings WHERE salon_id=? AND day=? AND status IN('pending','confirmed')",s.id,day).first():await q("SELECT COUNT(*) n FROM bookings b LEFT JOIN durations d ON d.service_id=b.service_id WHERE b.salon_id=? AND b.day=? AND b.status IN('pending','confirmed') AND (b.hour*60 < ?*60+60 AND ?*60 < b.hour*60+COALESCE(d.minutes,60))",s.id,day,hour,hour).first();need(!conflicts.n,'برای این زمان نوبت فعال وجود دارد؛ ابتدا نوبت را تعیین تکلیف کنید',409);await q('INSERT INTO closures(salon_id,day,hour) VALUES(?,?,?) ON CONFLICT(salon_id,day,hour) DO NOTHING',s.id,day,hour).run();await audit('salon.closure_added','closure',null,{day,hour});return json({ok:1});}
   if(p=='/api/catalog'){method('GET');return json((await q('SELECT id,slug,title,description,category,item_type,price_toman,billing_period,billing_unit,duration_days FROM catalog_items WHERE active=1 ORDER BY sort_order,id').all()).results);}
   if(p=='/api/account'){method('GET');auth();const [orders,subs,entitlements]=await Promise.all([
     q('SELECT id,item_title,item_type,quantity,total_toman,status,payment_reference,created_at,paid_at FROM orders WHERE user_id=? ORDER BY created_at DESC LIMIT 30',me.id).all(),
@@ -237,10 +234,4 @@ async function route(req,env){
   }
   return json({error:'پیدا نشد'},404);
 }
-async function slots(q,s,day){
-  const now=tehran(),today=now.slice(0,10),h=+now.slice(11,13);
-  if(day<today||Date.parse(day)-Date.parse(today)>30*864e5)return[];
-  const taken=(await q("SELECT hour FROM bookings WHERE salon_id=? AND day=? AND status IN('pending','confirmed')",s.id,day).all()).results.map(x=>x.hour);
-  const out=[];for(let i=s.open_h;i<s.close_h;i++)if(!taken.includes(i)&&(day>today||i>h))out.push(i);
-  return out;
-}
+async function slots(q,s,day,serviceId=null){const now=tehran(),today=now.slice(0,10),h=+now.slice(11,13);if(day<today||Date.parse(day)-Date.parse(today)>30*864e5)return[];const duration=serviceId?(await q('SELECT minutes FROM durations WHERE service_id=?',serviceId).first())?.minutes||60:60;const [taken,closed]=await Promise.all([q("SELECT b.hour,COALESCE(d.minutes,60) duration_minutes FROM bookings b LEFT JOIN durations d ON d.service_id=b.service_id WHERE b.salon_id=? AND b.day=? AND b.status IN('pending','confirmed')",s.id,day).all(),q('SELECT hour FROM closures WHERE salon_id=? AND day=?',s.id,day).all()]);const out=[];for(let i=s.open_h;i<s.close_h;i++){const start=i*60,end=start+duration;if(end>s.close_h*60||(day===today&&i<=h))continue;if(closed.results.some(c=>c.hour===-1||(start<c.hour*60+60&&c.hour*60<end)))continue;if(taken.results.some(b=>start<b.hour*60+b.duration_minutes&&b.hour*60<end))continue;out.push(i);}return out;}
