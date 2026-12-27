@@ -189,3 +189,16 @@ WHERE phone='09xxxxxxxxx' AND role='customer';
 - مهاجرت افزایشی روی D1 آزمایشی `ayeneh-staging` اجرا و با خواندن مجدد `sqlite_master` تأیید شد؛ جدول `registration_otps` و ایندکس انقضا حاضرند. داده‌های کاربران/رزروها تغییر نکردند.
 - در Cloudflare، نام Secret مربوط به `KAVENEGAR_VERIFY_TEMPLATE` وجود دارد؛ Secret مربوط به `KAVENEGAR_API_KEY` هنوز وجود ندارد. مقدار Secretها قابل خواندن نیست و عمداً در گزارش درج نمی‌شود.
 - Worker staging هنوز به نسخه OTP ارتقا نیافته است؛ تا افزودن API key و تأیید نام قالب، deploy و تست پیامک انجام نمی‌شود.
+
+## استقرار OTP در محیط آزمایشی — ۲۷ دسامبر ۲۰۲۶
+
+- PR #4 شاخه security/phone-otp-foundation هنوز باز و ادغام‌نشده است؛ تغییرات در این مرحله فقط روی Worker آزمایشی اعمال شده‌اند.
+- پس از آنکه هر دو Secret با نام‌های KAVENEGAR_API_KEY و KAVENEGAR_VERIFY_TEMPLATE در Worker staging قابل مشاهده شدند، کد OTP منتشر شد.
+- به دلیل خطای 401 در مسیر رسمی بارگذاری Assets از طریق نشست upload token، صفحه public/index.html در نسخه آزمایشی داخل Worker تعبیه شد و مسیرهای GET / و /index.html مستقیماً HTML را برمی‌گردانند.
+- commit شاخه: fb17cc72441b59b30b0e6e178cb8b7a94bc591ef.
+- نسخه فعال Worker آزمایشی: شماره ۱۲، version ID: 53f41485-c96f-4416-8a38-a5f16d863772؛ deployment ID: 2fff44ae-e953-4b6d-833d-2a9835555da9؛ سهم ترافیک: ۱۰۰٪.
+- بازخوانی تنظیمات پس از انتشار، binding دیتابیس DB به D1 آزمایشی 6b5382ac-0885-4992-a0b0-16df4e69e2f3 و وجود هر دو Secret موردنیاز را تأیید کرد؛ مقادیر Secret خوانده یا در مخزن ذخیره نشده‌اند.
+- بازخوانی sqlite_master وجود جدول registration_otps و شاخص registration_otps_expiry را تأیید کرد. پرس‌وجوی بررسی فقط‌خواندنی بود: rows_written=0 و changed_db=false.
+- هیچ SMS واقعی از طرف این استقرار ارسال نشده و آزمون دریافت/تأیید کد هنوز توسط کاربر اجرا نشده است.
+- آزمون مستقل HTTP از ابزار این نشست به دامنه workers.dev همچنان در دسترس نیست؛ بنابراین پاسخ واقعی صفحه و مسیرهای OTP هنوز E2E تأیید نشده‌اند.
+- Worker و D1 تولیدی تغییری نکرده‌اند. ادغام PR و انتشار تولید تا پذیرش دستی جریان OTP در staging متوقف می‌ماند.
