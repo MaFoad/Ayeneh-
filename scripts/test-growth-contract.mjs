@@ -82,3 +82,11 @@ assert.ok(worker.includes("const total=item.price_toman*qty"), 'Order totals mus
 assert.ok(worker.includes("await db.batch(statements)"), 'Payment and entitlement grant must remain atomic');
 assert.ok(schema.includes('order_id INTEGER NOT NULL UNIQUE'), 'Entitlements must be unique per order');
 console.log('Ayeneh role and commerce security assertions: PASS');
+
+assert.ok(worker.includes("order.user_id,now,now,now,now,id"), 'Subscription activation must bind exactly six SQL parameters');
+assert.ok(!worker.includes("order.user_id,now,now,now,now,now,id"), 'Subscription activation must not pass an extra SQL parameter');
+const customerPanel = html.slice(html.indexOf("if(me.role==='customer')"), html.indexOf("if(me.role==='owner')"));
+assert.ok(!customerPanel.includes("api('catalog')") && !customerPanel.includes("api('account')"), 'Customer panel must not load commerce or subscriptions');
+assert.ok(!customerPanel.includes("['store','فروشگاه آیینه']") && !customerPanel.includes("['account','اشتراک و خریدها']"), 'Customer navigation must not expose store or subscription tabs');
+assert.ok(customerPanel.includes("tab==='reviews'") && customerPanel.includes("tab==='support'"), 'Customer reviews and support must remain available');
+console.log('Ayeneh subscription binding and customer UX checks: PASS');
