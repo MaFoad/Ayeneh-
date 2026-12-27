@@ -61,16 +61,23 @@ async function route(req,env){
     const role=body.role=='owner'?'owner':'customer',name=text(body.name),now=Date.now();
     need(!await q('SELECT 1 FROM users WHERE phone=?',phone).first(),'این شماره قبلاً ثبت شده',409);
     await q('DELETE FROM registration_otps WHERE expires<=?',now).run();
-    const old=await q('SELECT last_sent FROM registration_otps WHERE phone=?',phone).first();
-    need(!old||now-old.last_sent>=60000,'برای دریافت کد جدید یک دقیقه صبر کنید',429);
     const salt=rand(),code=String(crypto.getRandomValues(new Uint32Array(1))[0]%1000000).padStart(6,'0');
     const otpSalt=rand(),passwordHash=await pbkdf(body.password,salt),otpHash=await sha(otpSalt+'|'+code);
-    await sendOtp(phone,code,env);
-    await q(`INSERT INTO registration_otps(phone,name,role,password_salt,password_hash,otp_salt,otp_hash,expires,attempts,last_sent)
+    // Atomic per-phone cooldown: only one concurrent request can replace/send an OTP.
+    const saved=await q(`INSERT INTO registration_otps(phone,name,role,password_salt,password_hash,otp_salt,otp_hash,expires,attempts,last_sent)
       VALUES(?,?,?,?,?,?,?,?,0,?) ON CONFLICT(phone) DO UPDATE SET name=excluded.name,role=excluded.role,
       password_salt=excluded.password_salt,password_hash=excluded.password_hash,otp_salt=excluded.otp_salt,
-      otp_hash=excluded.otp_hash,expires=excluded.expires,attempts=0,last_sent=excluded.last_sent`,
-      phone,name,role,salt,passwordHash,otpSalt,otpHash,now+300000,now).run();
+      otp_hash=excluded.otp_hash,expires=excluded.expires,attempts=0,last_sent=excluded.last_sent
+      WHERE registration_otps.last_sent<=? RETURNING phone`,
+      phone,name,role,salt,passwordHash,otpSalt,otpHash,now+300000,now,now-60000).first();
+    need(saved,'برای دریافت کد جدید یک دقیقه صبر کنید',429);
+    // Persist first so a delivered SMS can never contain an unstored/unverifiable code.
+    try{await sendOtp(phone,code,env)}
+    catch(e){
+      await q('DELETE FROM registration_otps WHERE phone=? AND otp_hash=?',phone,otpHash).run();
+      if(e instanceof Fail)throw e;
+      throw new Fail(502,'ارتباط با سرویس پیامک برقرار نشد؛ کمی بعد دوباره تلاش کنید');
+    }
     return json({pending:true,message:'کد تأیید ارسال شد'},200);
   }
   if(p=='/api/register/verify'){method('POST');await rateLimit(q,req,p,10,900000);
@@ -79,7 +86,8 @@ async function route(req,env){
     need(pending&&pending.expires>Date.now(),'کد منقضی شده است؛ دوباره درخواست کد کنید',410);
     need(pending.attempts<5,'تعداد تلاش بیش از حد مجاز است؛ دوباره کد درخواست کنید',429);
     if(await sha(pending.otp_salt+'|'+code)!==pending.otp_hash){
-      await q('UPDATE registration_otps SET attempts=attempts+1 WHERE phone=?',phone).run();
+      const attempt=await q('UPDATE registration_otps SET attempts=attempts+1 WHERE phone=? AND attempts<5 AND expires>? RETURNING attempts',phone,Date.now()).first();
+      need(attempt,'تعداد تلاش بیش از حد مجاز است؛ دوباره کد درخواست کنید',429);
       need(false,'کد تأیید نادرست است',400);
     }
     need(!await q('SELECT 1 FROM users WHERE phone=?',phone).first(),'این شماره قبلاً ثبت شده',409);
