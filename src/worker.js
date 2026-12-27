@@ -56,7 +56,7 @@ async function route(req,env){
   const login=async(u)=>{const t=rand();await q('INSERT INTO sessions VALUES(?,?,?)',await sha(t),u.id,Date.now()+7*864e5).run();return json({me:{name:u.name,role:u.role}},200,cookie(t,604800))};
 
   if(p=='/api/register/start'){method('POST');await rateLimit(q,req,p,5,3600000);
-    const phone=text(body.phone,11);need(/^09\\d{9}$/.test(phone),'شماره موبایل نادرست است');
+    const phone=text(body.phone,11);need(/^09\d{9}$/.test(phone),'شماره موبایل نادرست است');
     need(typeof body.password=='string'&&body.password.length>=8&&body.password.length<=100,'رمز حداقل ۸ نویسه باشد');
     const role=body.role=='owner'?'owner':'customer',name=text(body.name),now=Date.now();
     need(!await q('SELECT 1 FROM users WHERE phone=?',phone).first(),'این شماره قبلاً ثبت شده',409);
@@ -74,7 +74,7 @@ async function route(req,env){
     return json({pending:true,message:'کد تأیید ارسال شد'},200);
   }
   if(p=='/api/register/verify'){method('POST');await rateLimit(q,req,p,10,900000);
-    const phone=text(body.phone,11),code=text(body.code,6);need(/^09\\d{9}$/.test(phone)&&/^\\d{6}$/.test(code),'اطلاعات تأیید نامعتبر است');
+    const phone=text(body.phone,11),code=text(body.code,6);need(/^09\d{9}$/.test(phone)&&/^\d{6}$/.test(code),'اطلاعات تأیید نامعتبر است');
     const pending=await q('SELECT * FROM registration_otps WHERE phone=?',phone).first();
     need(pending&&pending.expires>Date.now(),'کد منقضی شده است؛ دوباره درخواست کد کنید',410);
     need(pending.attempts<5,'تعداد تلاش بیش از حد مجاز است؛ دوباره کد درخواست کنید',429);
