@@ -35,5 +35,7 @@ assert.ok(worker.includes("billing_unit==='per_user'"), 'Subscriptions must be p
 assert.ok(worker.includes("status='completed'"), 'Completed bookings must be supported for reviews');
 assert.ok(worker.includes('need(eligible'), 'Owners must not complete future appointments');
 assert.ok(worker.includes("b.status='completed'"), 'Revenue must count completed services only');
+assert.ok(worker.includes('await db.batch(statements)'), 'Order payment and entitlement grant must be atomic');
+assert.ok(worker.includes("subscriptions_order_unique" ) || worker.includes("INSERT INTO subscriptions"), 'Subscription grant flow must be present');
 console.log('Ayeneh growth static checks: PASS');
 console.log('Routes checked: ' + requiredRoutes.length + '; HTML/Worker sync: PASS; JS parse: PASS');
