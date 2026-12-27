@@ -205,7 +205,8 @@ async function route(req,env){
       need(results[0]?.meta?.changes===1,'این سفارش هم‌زمان پردازش شده است',409);
     }catch(e){
       if(e instanceof Fail)throw e;
-      throw new Fail(409,'سفارش هم‌زمان پردازش شده یا قبلاً دسترسی آن ثبت شده است',409);
+      console.error('order fulfillment failed',e);
+      throw new Fail(500,'پردازش سفارش ناموفق بود؛ سفارش در وضعیت قبلی باقی ماند',500);
     }
     return json({ok:1,status});
   }
