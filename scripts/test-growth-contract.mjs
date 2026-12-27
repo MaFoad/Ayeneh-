@@ -90,3 +90,5 @@ assert.ok(!customerPanel.includes("api('catalog')") && !customerPanel.includes("
 assert.ok(!customerPanel.includes("['store','فروشگاه آیینه']") && !customerPanel.includes("['account','اشتراک و خریدها']"), 'Customer navigation must not expose store or subscription tabs');
 assert.ok(customerPanel.includes("tab==='reviews'") && customerPanel.includes("tab==='support'"), 'Customer reviews and support must remain available');
 console.log('Ayeneh subscription binding and customer UX checks: PASS');
+
+assert.ok(worker.includes("new Fail(500,'پردازش سفارش ناموفق بود؛ سفارش در وضعیت قبلی باقی ماند',500)"), 'Unexpected fulfillment errors must not be mislabeled as duplicate orders');
