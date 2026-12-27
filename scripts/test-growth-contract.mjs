@@ -21,7 +21,7 @@ assert.doesNotThrow(() => new Function(moduleSource), 'Worker JavaScript must pa
 
 const requiredRoutes = [
   '/api/register','/api/login','/api/logout','/api/me','/api/salons','/api/slots','/api/bookings','/api/booking-status',
-  '/api/my-salon','/api/services','/api/catalog','/api/account','/api/orders',
+  '/api/my-salon','/api/services','/api/closures','/api/catalog','/api/account','/api/orders',
   '/api/order-reference','/api/team','/api/booking-assign','/api/owner/reports',
   '/api/reviews','/api/reviews/create','/api/feedback','/api/admin/reviews',
   '/api/admin/feedback','/api/admin/reports','/api/admin/audit','/api/admin/orders',
@@ -50,3 +50,16 @@ assert.ok(schema.includes('subscriptions_order_unique'), 'Canonical schema must 
 assert.ok(atomicMigration.includes('subscriptions_order_unique'), 'Migration must enforce one subscription grant per order');
 console.log('Ayeneh growth static checks: PASS');
 console.log('Routes checked: ' + requiredRoutes.length + '; HTML/Worker sync: PASS; JS parse: PASS');
+
+const scheduleMigration = readFileSync(new URL('../migrations/20261228_schedule_controls.sql', import.meta.url), 'utf8');
+assert.ok(worker.includes("p=='/api/closures'"), 'Salon closure API must exist');
+assert.ok(worker.includes('duration_minutes'), 'Service duration must be exposed and enforced');
+assert.ok(worker.includes('start<b.hour*60+b.duration_minutes'), 'Availability must exclude overlapping booking durations');
+assert.ok(worker.includes('c.hour===-1'), 'Full-day closures must block availability');
+assert.ok(worker.includes('BOOKING_OVERLAP'), 'Database trigger must prevent concurrent overlapping bookings');
+assert.ok(worker.includes('CLOSURE_BOOKING_CONFLICT'), 'Database trigger must protect existing bookings from closures');
+assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS closures'), 'Canonical schema must include closures');
+assert.ok(schema.includes('CREATE TABLE IF NOT EXISTS durations'), 'Canonical schema must include durations');
+assert.ok(scheduleMigration.includes('bookings_no_overlap_insert'), 'Schedule migration must enforce booking overlap');
+assert.ok(scheduleMigration.includes('closures_no_existing_booking_insert'), 'Schedule migration must protect existing bookings');
+console.log('Ayeneh schedule controls checks: PASS');
