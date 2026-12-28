@@ -401,3 +401,15 @@ WHERE phone='09xxxxxxxxx' AND role='customer';
 - وضعیت deployment read-back: staging v31، Version `727ee6a2-6226-4ca7-924a-f0c33882b735`، Deployment `5b061cf2-7e50-4cd6-8d54-fe3fd78407c3`، ۱۰۰٪ ترافیک.
 - D1 binding همچنان به دیتابیس staging متصل است؛ دو secret binding قبلی حفظ شده‌اند.
 - PR #5 باز و Draft است و ادغام نشده؛ انتشار production انجام نشده است.
+
+
+## تأیید پذیرش نهایی v31 و پیش‌بررسی انتشار اصلی — ۲۹ دسامبر ۲۰۲۶
+
+- کاربر دستی تأیید کرد محدودیت خرید از حساب مشتری درست عمل می‌کند و خرید با حساب آرایشگر موفق است. همچنین پیش‌تر موفقیت سه آزمون پنل‌ها و خرید/تأیید اشتراک را تأیید کرده بود.
+- این تأیید فقط برای سناریوهای مشخص‌شده در staging است؛ production یا تمام سناریوهای سامانه را پوشش نمی‌دهد.
+- طرح D1 تولیدی با SELECT بازخوانی شد: فقط جداول پایه users، sessions، salons، services، bookings و request_limits وجود دارند. جداول commerce، reviews/feedback، salon_staff، closures/durations و ستون‌های جدید هنوز در production وجود ندارند.
+- پیش‌بررسی داده تولیدی: ۳ کاربر، ۱ سالن، ۲ رزرو؛ صفر رزرو یتیم، صفر وضعیت نامعتبر، صفر ساعت فعال تکراری و صفر رزرو فعال خارج از ساعت کاری. rows_written=0.
+- migrationها به ترتیب مستند در `docs/PRODUCTION_RELEASE_PLAN.md` روی SQLite محلی با طرح پایه هم‌ساخت production شبیه‌سازی شدند؛ هر ۸ migration به ترتیب PASS شدند. این آزمایش، backup یا اجرای روی D1 production محسوب نمی‌شود.
+- وضعیت Worker production read-back شد: Deployment `1da1bb49-3547-434e-99ac-cbefd535986d`، Version `6f6f20d6-56ea-4045-bcd7-7aa7833679a8`، ترافیک ۱۰۰٪ و binding DB به دیتابیس production حفظ شده است.
+- برنامه مهاجرت/بازگشت و چک‌لیست انتشار در `docs/PRODUCTION_RELEASE_PLAN.md` ثبت شد.
+- هیچ migration، نوشتن D1، تغییر Worker، ادغام PR، ارسال SMS یا اتصال درگاه در production انجام نشد. PR #5 همچنان Draft و ادغام‌نشده است.
