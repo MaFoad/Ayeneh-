@@ -78,6 +78,9 @@ assert.ok(worker.includes("auth('admin');") && worker.includes("if(p=='/api/admi
 assert.ok(worker.includes("auth('admin');if(m==='GET')return json((await q('SELECT id,slug,title"), 'Catalog administration must require admin role');
 assert.ok(worker.includes("auth('customer');const booking=int(body.booking_id"), 'Only customers may submit reviews');
 assert.ok(worker.includes("need(me.role==='owner','اشتراک سالن فقط برای حساب آرایشگر قابل خرید است',403)"), 'Salon subscriptions must be owner-only');
+assert.ok(worker.includes("if(p=='/api/orders'&&m=='POST'){auth('owner');"), 'Only salon owners may create purchase orders');
+assert.ok(worker.includes("if(p=='/api/account'){method('GET');auth('owner');"), 'Customer accounts must not expose subscription/order account APIs');
+assert.ok(worker.includes("if(p=='/api/order-reference'){method('POST');auth('owner');"), 'Only salon owners may submit payment references');
 assert.ok(worker.includes("const total=item.price_toman*qty"), 'Order totals must be calculated server-side');
 assert.ok(worker.includes("await db.batch(statements)"), 'Payment and entitlement grant must remain atomic');
 assert.ok(schema.includes('order_id INTEGER NOT NULL UNIQUE'), 'Entitlements must be unique per order');
