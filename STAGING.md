@@ -392,3 +392,12 @@ WHERE phone='09xxxxxxxxx' AND role='customer';
 - کنترل read-only دیتابیس staging پس از آزمون‌ها: ۱۵ سفارش paid؛ صفر سفارش paid بدون entitlement/subscription متناظر؛ صفر grant اشتراک تکراری؛ صفر entitlement تکراری؛ صفر سالن دارای اعضای فعال بیش از ظرفیت خریداری‌شده. تمام queryها `rows_written=0` و `changed_db=false` داشتند.
 - بازبینی ایستا: نحو Worker و JS رابط معتبر؛ HTML تعبیه‌شده دقیقاً با `public/index.html` برابر؛ API سفارش، حساب و ثبت شناسه پرداخت owner-only؛ تأیید سفارش admin-only؛ پنل مشتری فاقد بارگذاری catalog/account؛ اعطای اشتراک اتمیک و ایندکس یکتا موجود.
 - production، پیامک و درگاه پرداخت تغییر نکردند. انتشار production و ادغام PR #5 همچنان نیازمند تأیید صریح جداگانه است.
+
+
+### تکمیل بازبینی ایستا پس از تأیید کاربر
+
+- استخراج JSON رشته `INDEX_HTML` از Worker با مرزبندی صحیح انجام شد و مقایسه بایت‌به‌بایت با `public/index.html` برابر بود.
+- بررسی مجدد schema تأیید کرد `subscriptions_order_unique` و یکتایی `entitlements.order_id` در schema canonical وجود دارند.
+- وضعیت deployment read-back: staging v31، Version `727ee6a2-6226-4ca7-924a-f0c33882b735`، Deployment `5b061cf2-7e50-4cd6-8d54-fe3fd78407c3`، ۱۰۰٪ ترافیک.
+- D1 binding همچنان به دیتابیس staging متصل است؛ دو secret binding قبلی حفظ شده‌اند.
+- PR #5 باز و Draft است و ادغام نشده؛ انتشار production انجام نشده است.
