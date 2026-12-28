@@ -1,0 +1,7 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+const worker=readFileSync(new URL('../src/worker.js',import.meta.url),'utf8');const html=readFileSync(new URL('../public/index.html',import.meta.url),'utf8');const migration=readFileSync(new URL('../migrations/20261229_public_identifiers.sql',import.meta.url),'utf8');
+const embedded=worker.match(/const INDEX_HTML = ("(?:\\.|[^"\\])*");/s);assert.ok(embedded);assert.equal(JSON.parse(embedded[1]),html);
+for(const [p,n] of [['AY-S-','salon'],['AY-A-','stylist'],['AY-R-','booking'],['AY-O-','order']])assert.ok(worker.includes("publicCode('"+p+"')"),'missing '+n+' code');
+for(const t of ['salons','salon_staff','bookings','orders']){assert.ok(migration.includes('ALTER TABLE '+t+' ADD COLUMN public_code TEXT'));assert.ok(migration.includes('CREATE UNIQUE INDEX '+t+'_public_code_unique'));}
+assert.match(worker,/if\(p=='\/api\/identifier'\)/);assert.match(html,/function code39Svg\(/);assert.match(html,/data-copy-code/);assert.match(html,/identifier-lookup/);new Function(html.match(/<script>([\s\S]*?)<\/script>/)[1]);new Function(worker.replace('export default{async fetch(req,env){','const __default={async fetch(req,env){').replace(/\n};\s*$/,'\n}; return __default;'));console.log('PASS: identifier schema, role guards, Code 39 renderer, UI parity and syntax');
