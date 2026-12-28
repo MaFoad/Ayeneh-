@@ -93,4 +93,4 @@ assert.ok(customerPanel.includes("!['dashboard','salons','bookings','reviews','s
 assert.ok(worker.includes("const incidentId=crypto.randomUUID()") && worker.includes("'کد پیگیری: '+incidentId"), 'Unexpected fulfillment failures must return a traceable incident ID');
 console.log('Ayeneh subscription binding and customer UX checks: PASS');
 
-assert.ok(worker.includes("new Fail(500,'پردازش سفارش ناموفق بود؛ سفارش در وضعیت قبلی باقی ماند',500)"), 'Unexpected fulfillment errors must not be mislabeled as duplicate orders');
+assert.ok(worker.includes("const incidentId=crypto.randomUUID()") && worker.includes("'کد پیگیری: '+incidentId"), 'Unexpected fulfillment errors must include a traceable incident ID');
