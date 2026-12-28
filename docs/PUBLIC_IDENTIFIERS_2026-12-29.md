@@ -39,7 +39,7 @@
 
 ## آزمون نقش‌ها
 
-اسکریپت scripts/test-api-role-regression.mjs با سه حساب آزمایشی، نقش‌ها را جداگانه وارد می‌کند، مسیرهای owner/admin/customer و دسترسی نقش‌محور به کدهای عمومی را بررسی می‌کند. رمزها فقط از متغیرهای محیطی محلی خوانده می‌شوند و نباید در Git یا پیام گفتگو قرار گیرند. اسکریپت به طور پیش‌فرض فقط staging را می‌پذیرد و هیچ رزرو یا سفارشی ایجاد نمی‌کند. برای اجرا در PowerShell، متغیرهای `AYENEH_CUSTOMER_PHONE`، `AYENEH_CUSTOMER_PASSWORD`، `AYENEH_OWNER_PHONE`، `AYENEH_OWNER_PASSWORD`، `AYENEH_ADMIN_PHONE` و `AYENEH_ADMIN_PASSWORD` را فقط در نشست محلی تنظیم کنید؛ سپس `node .\\scripts\\test-api-role-regression.mjs` را اجرا کنید. اعتبارنامه‌ها را در Git یا چت قرار ندهید.
+اسکریپت scripts/test-api-role-regression.mjs با سه حساب آزمایشی، نقش‌ها را جداگانه وارد می‌کند، مسیرهای owner/admin/customer و دسترسی نقش‌محور به کدهای عمومی را بررسی می‌کند. رمزها فقط از متغیرهای محیطی محلی خوانده می‌شوند و نباید در Git یا پیام گفتگو قرار گیرند. اسکریپت به طور پیش‌فرض فقط staging را می‌پذیرد و هیچ رزرو یا سفارشی ایجاد نمی‌کند. برای اجرا در PowerShell، متغیرهای `AYENEH_CUSTOMER_PHONE`، `AYENEH_CUSTOMER_PASSWORD`، `AYENEH_OWNER_PHONE`، `AYENEH_OWNER_PASSWORD`، `AYENEH_ADMIN_PHONE` و `AYENEH_ADMIN_PASSWORD` را فقط در نشست محلی تنظیم کنید؛ سپس `node .\scripts\test-api-role-regression.mjs` را اجرا کنید. اعتبارنامه‌ها را در Git یا چت قرار ندهید.
 
 ## وضعیت
 
