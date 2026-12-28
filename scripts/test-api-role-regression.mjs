@@ -17,4 +17,14 @@ for(const role of roles)await expect(role,'/api/bookings',[200]);
 await expect('owner','/api/orders',[400],'POST',{quantity:1});
 await expect('customer','/api/orders',[403],'POST',{quantity:1});
 await expect('admin','/api/orders',[403],'POST',{quantity:1});
+
+async function lookup(role,code,allowed){const r=await request('/api/identifier?code='+encodeURIComponent(code),{role});assert.ok(allowed.includes(r.status),(role||'anonymous')+' identifier '+code+' expected '+allowed.join('/')+' got '+r.status+' '+await r.clone().text());if(r.status===200)return r.json();return null;}
+const publicSalonsResponse=await fetch(base+'/api/salons');assert.equal(publicSalonsResponse.status,200);const publicSalons=await publicSalonsResponse.json();const publicSalon=publicSalons.find(x=>x.public_code);
+if(publicSalon){await lookup(null,publicSalon.public_code,[200]);await lookup('customer',publicSalon.public_code,[200]);passed++;}
+const customerBookings=await (await request('/api/bookings',{role:'customer'})).json();
+if(customerBookings[0]?.public_code){const code=customerBookings[0].public_code;const own=await lookup('customer',code,[200]);assert.equal(own.kind,'booking');await lookup('admin',code,[200]);passed+=2;}
+const ownerAccount=await (await request('/api/account',{role:'owner'})).json();
+if(ownerAccount.orders?.[0]?.public_code){const code=ownerAccount.orders[0].public_code;const own=await lookup('owner',code,[200]);assert.equal(own.kind,'order');await lookup('customer',code,[404]);await lookup('admin',code,[200]);passed+=3;}
+const ownerTeam=await (await request('/api/team',{role:'owner'})).json();
+if(Array.isArray(ownerTeam)&&ownerTeam[0]?.public_code){const code=ownerTeam[0].public_code;const own=await lookup('owner',code,[200]);assert.equal(own.kind,'stylist');await lookup('customer',code,[404]);await lookup('admin',code,[200]);passed+=3;}
 console.log('PASS: authenticated role regression ('+passed+' access assertions) on '+base+'; no orders or bookings were created.');
