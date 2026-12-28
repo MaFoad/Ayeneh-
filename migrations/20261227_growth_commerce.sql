@@ -1,0 +1,99 @@
+-- Ayeneh growth & commerce foundation (additive, safe for existing rows)
+-- Prices are editable sample prices in Iranian toman. No payment gateway is connected.
+ALTER TABLE bookings ADD COLUMN staff_id INTEGER;
+
+CREATE TABLE IF NOT EXISTS salon_staff (
+  id INTEGER PRIMARY KEY,
+  salon_id INTEGER NOT NULL,
+  name TEXT NOT NULL,
+  phone TEXT,
+  specialty TEXT NOT NULL DEFAULT '',
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS salon_staff_salon_active ON salon_staff(salon_id,active);
+
+CREATE TABLE IF NOT EXISTS catalog_items (
+  id INTEGER PRIMARY KEY,
+  slug TEXT NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  description TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL,
+  item_type TEXT NOT NULL CHECK(item_type IN ('subscription','digital','promotion','service')),
+  price_toman INTEGER NOT NULL CHECK(price_toman>=0),
+  billing_period TEXT NOT NULL DEFAULT 'one_time' CHECK(billing_period IN ('one_time','monthly')),
+  billing_unit TEXT NOT NULL DEFAULT 'per_user' CHECK(billing_unit IN ('per_user','per_salon','one_time')),
+  duration_days INTEGER NOT NULL DEFAULT 0,
+  content_text TEXT NOT NULL DEFAULT '',
+  active INTEGER NOT NULL DEFAULT 1,
+  sort_order INTEGER NOT NULL DEFAULT 100,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS catalog_active_sort ON catalog_items(active,sort_order,id);
+
+CREATE TABLE IF NOT EXISTS orders (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  item_id INTEGER NOT NULL,
+  item_title TEXT NOT NULL,
+  item_type TEXT NOT NULL,
+  quantity INTEGER NOT NULL DEFAULT 1 CHECK(quantity BETWEEN 1 AND 20),
+  unit_price_toman INTEGER NOT NULL,
+  total_toman INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','paid','cancelled','refunded')),
+  payment_method TEXT NOT NULL DEFAULT 'manual' CHECK(payment_method IN ('manual','gateway')),
+  payment_reference TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL,
+  paid_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS orders_user_created ON orders(user_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS orders_status_created ON orders(status,created_at DESC);
+
+CREATE TABLE IF NOT EXISTS subscriptions (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  item_id INTEGER NOT NULL,
+  order_id INTEGER NOT NULL,
+  plan_title TEXT NOT NULL,
+  price_toman INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','expired','cancelled')),
+  starts_at INTEGER NOT NULL,
+  ends_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS subscriptions_user_status ON subscriptions(user_id,status,ends_at DESC);
+
+CREATE TABLE IF NOT EXISTS entitlements (
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  item_id INTEGER NOT NULL,
+  order_id INTEGER NOT NULL UNIQUE,
+  title TEXT NOT NULL,
+  content_text TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'active' CHECK(status IN ('active','used','expired','revoked')),
+  granted_at INTEGER NOT NULL,
+  expires_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS entitlements_user_status ON entitlements(user_id,status,granted_at DESC);
+
+CREATE TABLE IF NOT EXISTS audit_events (
+  id INTEGER PRIMARY KEY,
+  actor_id INTEGER,
+  actor_role TEXT NOT NULL DEFAULT 'system',
+  event_type TEXT NOT NULL,
+  entity_type TEXT NOT NULL,
+  entity_id INTEGER,
+  details_json TEXT NOT NULL DEFAULT '{}',
+  created_at INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS audit_events_created ON audit_events(created_at DESC);
+CREATE INDEX IF NOT EXISTS audit_events_entity ON audit_events(entity_type,entity_id,created_at DESC);
+
+INSERT OR IGNORE INTO catalog_items(slug,title,description,category,item_type,price_toman,billing_period,billing_unit,duration_days,content_text,active,sort_order,created_at) VALUES
+('plan-basic-monthly','اشتراک پایه','مدیریت پروفایل، خدمات و نوبت‌ها؛ قیمت به‌ازای هر کاربر در ماه.','اشتراک ماهانه','subscription',49000,'monthly','per_user',30,'',1,10,unixepoch()*1000),
+('plan-growth-monthly','اشتراک حرفه‌ای','گزارش عملکرد، ابزارهای رشد و امکانات بیشتر؛ قیمت به‌ازای هر کاربر در ماه.','اشتراک ماهانه','subscription',89000,'monthly','per_user',30,'',1,20,unixepoch()*1000),
+('plan-pro-monthly','اشتراک ویژه','امکانات پیشرفته و اولویت نمایش؛ قیمت به‌ازای هر کاربر در ماه.','اشتراک ماهانه','subscription',149000,'monthly','per_user',30,'',1,30,unixepoch()*1000),
+('profile-boost-7d','ویترین ویژه ۷ روزه','نمایش برجسته‌تر پروفایل سالن در فهرست آرایشگاه‌ها.','تبلیغات و رشد','promotion',79000,'one_time','one_time',7,'دسترسی به جایگاه نمایش ویژه برای ۷ روز پس از تأیید پرداخت.',1,40,unixepoch()*1000),
+('content-pack-social','بسته محتوای شبکه اجتماعی','نمونه متن و ایده آماده برای معرفی خدمات و جذب مشتری.','محتوای دیجیتال','digital',39000,'one_time','one_time',0,'بسته محتوایی آیینه: ۱) معرفی خدمات ۲) پیام یادآوری نوبت ۳) پیام تشکر ۴) پیشنهاد بازگشت مشتری ۵) متن معرفی تخفیف.',1,50,unixepoch()*1000),
+('salon-growth-course','راهنمای رشد آرایشگاه','محتوای آموزشی مدیریت نوبت، تجربه مشتری و افزایش بازگشت.','آموزش','digital',129000,'one_time','one_time',0,'راهنمای آموزشی آیینه: نظم‌دهی نوبت‌ها، ثبت عملکرد، پیگیری مشتری و بهبود تجربه مراجعه.',1,60,unixepoch()*1000),
+('customer-growth-kit','بسته شروع جذب مشتری','خدمات برنامه‌ریزی و محتوای معرفی سالن؛ تحویل پس از تأیید سفارش.','خدمات رشد','service',99000,'one_time','one_time',0,'پس از تأیید پرداخت، درخواست ارائه این خدمت در پنل ثبت می‌شود و تیم آیینه آن را پیگیری می‌کند.',1,70,unixepoch()*1000);
