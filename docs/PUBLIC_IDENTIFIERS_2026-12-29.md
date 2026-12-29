@@ -93,3 +93,8 @@
 - On a successful lookup, the `code` query parameter is removed from the address bar. If login is required, the parameter is retained so lookup can retry after login.
 - v39 deployment ID: `a9fb3a2a-0317-4480-b7b8-e1d183e822f5`; version ID: `5d8e336a-52a7-4e4d-b71d-2adf01760e5d`.
 - D1 binding and both existing secret bindings were verified after deployment. Production remains unchanged.
+
+
+## تأیید دستی QR — 2026-12-29
+- کاربر تأیید کرد اسکن QR اصلاح‌شده اکنون رفتار مورد انتظار دارد و به‌جای جست‌وجوی متن کد در گوگل، آیینه را باز می‌کند.
+- این تأیید فقط مربوط به مسیر QR و بازشدن لینک است؛ جایگزین آزمون جامع نقش‌ها، مالکیت کدهای خصوصی یا آزمون خودکار end-to-end نیست.
