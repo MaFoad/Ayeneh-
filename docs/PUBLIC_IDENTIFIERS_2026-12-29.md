@@ -125,3 +125,12 @@
 - Production remains on deployment `61720c40-20a9-41ef-8547-10c6b24c791e`; no production change was made.
 
 - Owner booking screen's generic code scanner was also removed, so booking view contains neither QR cards nor a code lookup field.
+
+
+## Staging v42 — حذف کامل QR از رشد و اشتراک
+- در بخش رشد/اشتراک پنل آرایشگر، تمام کارت‌های QR و فرم اسکن/جست‌وجوی کد حذف شدند؛ این بخش دیگر هیچ QR یا اسکنری نمایش نمی‌دهد.
+- شناسه‌های عمومی و APIهای مرتبط حذف نشده‌اند؛ کنترل‌های دسترسی و کپی شناسه در بخش‌های مجاز مستقل باقی می‌مانند.
+- Worker v42: `887d432c-76ab-4662-a50f-01349dcbafb2`؛ deployment: `38a28d58-f40d-4b7c-886e-fc9703fb1c1c` با ۱۰۰٪ ترافیک staging.
+- بررسی ایستای پس از اصلاح: syntax جاوااسکریپت‌های HTML، syntax Worker و تطابق بایت‌به‌بایت HTML جاسازی‌شده موفق؛ بررسی بخش رشد نشان داد هیچ فراخوانی `codeCard(` یا `scanCard()` باقی نمانده است.
+- کاربر پس از بررسی رابط staging تأیید کرد نمایش ناخواسته برطرف شده است.
+- Production، داده‌های اصلی، پرداخت و ارسال پیامک تغییری نکردند.
