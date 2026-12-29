@@ -1,4 +1,4 @@
--- Unique public identifiers and printable Code 39 barcodes for salons, stylists, bookings and orders.
+-- Unique public identifiers for salons, stylists, bookings and orders; QR rendering is handled by the application UI.
 -- Additive migration: existing records receive opaque random codes; internal integer IDs remain private.
 ALTER TABLE salons ADD COLUMN public_code TEXT;
 ALTER TABLE salon_staff ADD COLUMN public_code TEXT;
