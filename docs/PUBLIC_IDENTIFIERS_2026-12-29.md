@@ -79,3 +79,9 @@
 - کپی شناسه بدون تغییر باقی می‌ماند؛ دانلود QR به‌صورت SVG از سرویس تولید QR انجام می‌شود.
 - تولید تصویر QR به سرویس بیرونی `api.qrserver.com` وابسته است؛ در صورت قطع سرویس یا محدودیت شبکه، شناسه متنی همچنان قابل کپی و ورود دستی است.
 - این تغییر در شاخه آزمایشی است و به‌تنهایی مجوز ادغام یا انتشار production نیست.
+
+
+## QR deep-link correction
+- QR payload is an absolute Ayeneh URL on the current deployment origin with the public identifier in the `code` query parameter; scanning opens Ayeneh rather than sending the raw identifier to a web search engine.
+- The application resolves the incoming code through the existing role-scoped `/api/identifier` endpoint. Private booking/order/stylist details remain protected by authentication and ownership checks; the code remains in the URL after an unauthenticated attempt so it can be checked again after login.
+- QR image generation still uses the external QR image service, but the encoded content is the Ayeneh deep link.
