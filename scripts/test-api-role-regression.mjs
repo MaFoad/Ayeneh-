@@ -21,8 +21,8 @@ await expect('admin','/api/orders',[403],'POST',{quantity:1});
 async function lookup(role,code,allowed){const r=await request('/api/identifier?code='+encodeURIComponent(code),{role});assert.ok(allowed.includes(r.status),(role||'anonymous')+' identifier '+code+' expected '+allowed.join('/')+' got '+r.status+' '+await r.clone().text());if(r.status===200)return r.json();return null;}
 const publicSalonsResponse=await fetch(base+'/api/salons');assert.equal(publicSalonsResponse.status,200);const publicSalons=await publicSalonsResponse.json();const publicSalon=publicSalons.find(x=>x.public_code);
 assert.ok(publicSalon,'Staging fixture missing: at least one approved salon with public_code is required.');
-await lookup(null,publicSalon.public_code,[200]);await lookup('customer',publicSalon.public_code,[200]);passed+=2;
-await lookup(null,'AY-R-000000000000',[401]);passed++;
+await lookup(null,publicSalon.public_code,[200]);await lookup(null,publicSalon.public_code.toLowerCase(),[200]);await lookup('customer',publicSalon.public_code,[200]);passed+=3;
+await lookup(null,'invalid-code',[400]);await lookup(null,'AY-S-000000000000',[404]);await lookup(null,'AY-R-000000000000',[401]);passed+=3;
 const customerBookings=await (await request('/api/bookings',{role:'customer'})).json();
 const customerBooking=customerBookings.find(x=>x.public_code);
 assert.ok(customerBooking,'Staging fixture missing: customer account needs at least one booking with public_code.');
