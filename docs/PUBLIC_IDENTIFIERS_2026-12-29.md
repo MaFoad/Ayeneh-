@@ -85,3 +85,11 @@
 - QR payload is an absolute Ayeneh URL on the current deployment origin with the public identifier in the `code` query parameter; scanning opens Ayeneh rather than sending the raw identifier to a web search engine.
 - The application resolves the incoming code through the existing role-scoped `/api/identifier` endpoint. Private booking/order/stylist details remain protected by authentication and ownership checks; the code remains in the URL after an unauthenticated attempt so it can be checked again after login.
 - QR image generation still uses the external QR image service, but the encoded content is the Ayeneh deep link.
+
+
+## Staging v39 — QR opens Ayeneh
+- QR data now contains `https://<current-origin>/?code=<public-code>` instead of the bare `AY-...` identifier.
+- Opening the QR URL runs the existing identifier lookup in the app. Public salon codes resolve without exposing private data; private identifiers still require authentication and ownership authorization.
+- On a successful lookup, the `code` query parameter is removed from the address bar. If login is required, the parameter is retained so lookup can retry after login.
+- v39 deployment ID: `a9fb3a2a-0317-4480-b7b8-e1d183e822f5`; version ID: `5d8e336a-52a7-4e4d-b71d-2adf01760e5d`.
+- D1 binding and both existing secret bindings were verified after deployment. Production remains unchanged.
