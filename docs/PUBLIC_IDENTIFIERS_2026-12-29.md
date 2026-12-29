@@ -75,15 +75,15 @@
 
 ## تغییر نمایش کدها — QR مربعی
 - نمایش کدهای اختصاصی به QR مربعی با سطح تصحیح خطای H تغییر می‌کند؛ مقدار رمزگذاری‌شده همان شناسه عمومی AY است.
-- کپی شناسه بدون تغییر باقی می‌ماند؛ دانلود QR به‌صورت SVG از سرویس تولید QR انجام می‌شود.
-- تولید تصویر QR به سرویس بیرونی `api.qrserver.com` وابسته است؛ در صورت قطع سرویس یا محدودیت شبکه، شناسه متنی همچنان قابل کپی و ورود دستی است.
+- کپی شناسه بدون تغییر باقی می‌ماند؛ در نسخه اولیه تصویر QR از سرویس ثالث ساخته می‌شد.
+- این وابستگی در staging v43 حذف شد؛ تولید و دانلود QR اکنون کاملاً محلی و در مرورگر انجام می‌شود.
 - این تغییر در شاخه آزمایشی است و به‌تنهایی مجوز ادغام یا انتشار production نیست.
 
 
 ## QR deep-link correction
 - QR payload is an absolute Ayeneh URL on the current deployment origin with the public identifier in the `code` query parameter; scanning opens Ayeneh rather than sending the raw identifier to a web search engine.
 - The application resolves the incoming code through the existing role-scoped `/api/identifier` endpoint. Private booking/order/stylist details remain protected by authentication and ownership checks; the code remains in the URL after an unauthenticated attempt so it can be checked again after login.
-- QR image generation still uses the external QR image service, but the encoded content is the Ayeneh deep link.
+- در نسخه‌های اولیه QR image generation از سرویس خارجی استفاده می‌کرد؛ این وابستگی در staging v43 با تولید محلی حذف شد.
 
 
 ## Staging v39 — QR opens Ayeneh
