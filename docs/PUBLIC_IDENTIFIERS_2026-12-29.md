@@ -104,3 +104,12 @@
 - اسکریپت `scripts/test-public-identifiers.mjs` اکنون علاوه بر وجود QR renderer، payload واقعی تولیدشده را نیز بررسی می‌کند: باید لینک مستقیم staging با `?code=...` باشد، نه شناسه خام.
 - بررسی وجود resolver خودکار و اجرای آن پس از بارگذاری اولیه نیز به قرارداد تست اضافه شد.
 - syntax اسکریپت و تطابق HTML جاسازی‌شده در Worker دوباره بررسی شد؛ اجرای کامل اسکریپت Node در محیط فعلی انجام نشده است.
+
+
+## Staging v40 — Hide QR from bookings and subscriptions
+- Booking cards no longer render QR/barcode blocks in customer, owner, or admin booking lists; the booking public identifier and API remain intact for internal compatibility.
+- Subscription orders no longer render QR/barcode blocks in either the owner's growth/subscription screen or the global admin order screen. Non-subscription order QR remains available.
+- The account and admin order APIs already return `item_type`; the UI condition is based on the actual order type.
+- Regression assertions were added for booking rows and both subscription order views.
+- Worker and public HTML must remain byte-identical after embedding; staging deployment details recorded after activation.
+- Production was not changed.
