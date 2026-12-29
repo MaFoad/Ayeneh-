@@ -120,6 +120,8 @@
 - Subscription orders no longer display QR/barcode blocks in the owner growth/subscription view or admin order list. QR remains available for non-subscription orders and for salon/stylist identifiers.
 - Account and admin order APIs already expose `item_type`; conditional rendering uses that field.
 - Automated static checks passed: inline JS syntax, Worker syntax, test script syntax, exact embedded HTML parity, and assertions for all three hidden-code locations.
-- Staging Worker version: `83db4d0f-2612-4a48-ac26-c98260c4b3f9`; deployment: `adf77262-495c-4616-976c-939a07b73774` at 100% traffic.
+- Staging Worker version: `1377ac99-e528-49f2-9b58-407b2407b32f`; deployment: `cffa4765-3abc-46ed-b7dc-d168376deedd` at 100% traffic (v41).
 - Staging D1 and both Kavenegar secret bindings were preserved. No SMS was sent.
 - Production remains on deployment `61720c40-20a9-41ef-8547-10c6b24c791e`; no production change was made.
+
+- Owner booking screen's generic code scanner was also removed, so booking view contains neither QR cards nor a code lookup field.
